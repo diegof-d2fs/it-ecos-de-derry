@@ -104,6 +104,7 @@ PontoSalvamento capturarPonto(const EstadoPartida& p, int indiceSala) {
     s.rngGerador = p.rngGerador;
     s.plano = p.plano;
     s.etapa = p.etapa;
+    s.escolhas = p.escolhas;
     s.salaPrometida = p.salaPrometida;
     s.indiceSala = indiceSala;
     const Jogador& b = p.bill;
@@ -158,6 +159,7 @@ bool restaurarPonto(EstadoPartida& p, const Conteudo& c, const PontoSalvamento& 
     p.rngGerador = s.rngGerador;
     p.plano = s.plano;
     p.etapa = s.etapa;
+    p.escolhas = s.escolhas;
     p.salaPrometida = s.salaPrometida;
     Jogador& b = p.bill;
     b.attr = s.attr;
@@ -213,6 +215,11 @@ std::string escreverPonto(const PontoSalvamento& s, const Conteudo& c, const std
     o << "rng_gerador=" << rngTexto(s.rngGerador) << "\n";
     o << "sala=" << idDaSala(c, s.indiceSala) << "\n";
     o << "etapa=" << s.etapa << "\n";
+    if (!s.escolhas.empty()) {   // chave nova (28/11, o mapa): opcional, a v1.0.0 a ignora
+        o << "escolhas=";
+        for (std::size_t i = 0; i < s.escolhas.size(); ++i) o << (i ? "," : "") << s.escolhas[i];
+        o << "\n";
+    }
     o << "prometida=" << opcaoTexto(c, s.salaPrometida) << "\n";
     o << "plano=";
     for (std::size_t e = 0; e < s.plano.etapas.size(); ++e) {
@@ -289,6 +296,8 @@ bool lerPonto(const std::string& texto, const Conteudo& c, PontoSalvamento& s, R
     }
     const std::vector<long long> et = numeros(v["etapa"]);
     s.etapa = et.empty() ? 0 : static_cast<int>(et[0]);
+    s.escolhas.clear();
+    for (long long n : numeros(v["escolhas"])) s.escolhas.push_back(static_cast<int>(n));   // opcional (saves antigos não têm)
     const std::vector<long long> a = numeros(v["atributos"]);
     if (a.size() != 4) return falha("atributos inválidos");
     s.attr = {static_cast<int>(a[0]), static_cast<int>(a[1]), static_cast<int>(a[2]), static_cast<int>(a[3])};

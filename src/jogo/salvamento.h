@@ -37,6 +37,7 @@ struct PontoSalvamento {
     Rng rng, rngGerador;
     PlanoBioma plano;
     int etapa = 0;
+    std::vector<int> escolhas;   // a rota do mapa (chave OPCIONAL no bloco: save antigo sem ela = rota sem destaque)
     OpcaoPorta salaPrometida;
     int indiceSala = 0;
     // Bill

@@ -15,6 +15,7 @@ versão publicada tem uma tag `vX.Y.Z` no git e uma pasta própria na AWS, o que
 
 ### Novidades
 - Número da versão no canto do menu inicial e em cada feedback enviado pela web.
+- Mapa (M, LT ou o botão Mapa no celular): Derry desenhada pelos Perdedores, o caminho do lugar atual e a planta da sala, só com o que o Bill já viu.
 
 ### Interno
 - Cada versão web fica guardada na sua pasta na AWS, e dá para voltar à versão anterior em poucos minutos.

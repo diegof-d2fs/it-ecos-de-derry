@@ -111,7 +111,7 @@ try {
 
   // 6. Sem botão de Mapa nem de Ficha (Diego, 28/11: o jogo não tem mapa; a Ficha fica na Pausa).
   e = await estado();
-  ok(!e.mapa && !(await p.js(`!!document.querySelector('.tb-ficha')`)), 'sem botão de Mapa nem de Ficha');
+  ok(e.mapa && !(await p.js(`!!document.querySelector('.tb-ficha')`)), 'botão Mapa de volta (o mapa existe), sem Ficha');
 
   // 7. Controle físico conectado: some na hora; desconectado: volta.
   await p.js(`window.__fisicos = [{id: 'Xbox Wireless Controller', index: 0, connected: true, mapping: 'standard', timestamp: 1,
@@ -155,7 +155,7 @@ try {
   // 10b. O caso do Diego (28/11): Pausa → Salvar jogo abre o memory card; o controle NÃO pode sumir ali.
   const tap = async (sel, id) => { const [x, y] = await centroDe(sel); await tocar('touchStart', [[x, y, id]]); await espera(450); await tocar('touchEnd', []); await espera(450); };
   const naTela = async () => (await estado()).botoesNaTela.slice().sort().join(',');
-  ok(await naTela() === 'a,b,itens,lb,pausa,rb,x,y', `em jogo: todos os botões (${await naTela()})`);
+  ok(await naTela() === 'a,b,itens,lb,mapa,pausa,rb,x,y', `em jogo: todos os botões (${await naTela()})`);
   await tap('.tb-pausa', 11);
   // Desde a 1ª leva dos menus por toque (28/11), a pausa aceita o dedo: o controle da tela some nela (regra do Diego:
   // "pode sumir em qualquer menu, desde que os botões aceitem o dedo"). O caminho Pausa → memory card só com o dedo
@@ -168,7 +168,7 @@ try {
     return [Math.round(r.left + (r.width - w) / 2 + 320 / 640 * w), Math.round(r.top + (r.height - h) / 2 + 78 / 360 * h)]; })()`);
   await tocar('touchStart', [[cx, cy, 40]]); await espera(450); await tocar('touchEnd', []); await espera(900);   // Continuar
   e = await estado();
-  ok(e.visivel && e.modo === 'jogo' && await naTela() === 'a,b,itens,lb,pausa,rb,x,y' && e.rotulos.a === 'Dash',
+  ok(e.visivel && e.modo === 'jogo' && await naTela() === 'a,b,itens,lb,mapa,pausa,rb,x,y' && e.rotulos.a === 'Dash',
      `de volta ao jogo: todos os botões e A "Dash" (${await naTela()})`);
   // Botões escondidos com o × e uma pausa aberta: o A e o B aparecem mesmo assim (ninguém fica preso).
   await tap('#toque-esconder', 30);
@@ -178,7 +178,7 @@ try {
   ok(await naTela() === 'a,b', 'escondido à mão + menu: A e B aparecem');
   await p.js(`window.ecosModo = 'jogo'; true`); await espera(400);
   await tap('#toque-mostrar', 32);
-  ok(await naTela() === 'a,b,itens,lb,pausa,rb,x,y', 'mostrar de novo');
+  ok(await naTela() === 'a,b,itens,lb,mapa,pausa,rb,x,y', 'mostrar de novo');
 
   // 11. Tela cheia recusada pelo navegador: nada quebra.
   await p.js(`Element.prototype.requestFullscreen = () => Promise.reject(new Error('recusado')); true`);

@@ -124,10 +124,10 @@
   const BOTOES = [
     ['a', 'A', 'Dash', [0], 'face'], ['b', 'B', 'Clarão', [1], 'face'], ['x', 'X', 'Atacar', [2], 'face'],
     ['y', 'Y', 'Especial', [3], 'face'], ['lb', 'LB', 'Kit', [4], 'ombro'], ['rb', 'RB', 'Usar', [5], 'ombro'],
-    ['pausa', '≡', 'Pausa', [9], 'topo'], ['itens', 'Itens', '', [8], 'topo'],
+    ['pausa', '≡', 'Pausa', [9], 'topo'], ['itens', 'Itens', '', [8], 'topo'], ['mapa', 'Mapa', '', [6], 'topo'],
   ];
-  // Sem Mapa e sem Ficha (Diego, 28/11): o comando Mapa não abre nada no jogo (nem no PC; um mapa de verdade é a
-  // Parte G do plano) e a Ficha já está na Pausa ("Ficha de atributos"), que é onde ela abre com pontos a distribuir.
+  // Mapa (LT): voltou com o mapa de verdade (Parte G, 28/11). Sem Ficha: ela fica na Pausa ("Ficha de atributos"),
+  // que é onde ela abre com pontos a distribuir (o Diego confirmou que o botão não fazia falta).
   const dedos = new Map();   // pointerId → elemento do botão
   function vibrar() { try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {} }
   function pressionarEl(el, sim) {

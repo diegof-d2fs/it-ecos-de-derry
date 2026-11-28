@@ -1576,6 +1576,15 @@ void atualizarPendencia(EstadoPartida& p, const Conteudo& c, const EstadoEntrada
             else if (pressionou(e, Comando::Voltar) || pressionou(e, Comando::Ficha)) fecharPendencia(p);
             break;
         case Pendencia::Pausa: atualizarPausa(p, e); break;
+        case Pendencia::Mapa: {   // abas Derry / bioma / sala; fora da tentativa, só Derry
+            const int total = p.emTentativa ? TOTAL_ABAS_MAPA : 1;
+            int a = std::clamp(p.abaMapa, 0, total - 1);
+            if (pressionou(e, Comando::Direita) || pressionou(e, Comando::AbaDireita)) a = (a + 1) % total;
+            if (pressionou(e, Comando::Esquerda) || pressionou(e, Comando::AbaEsquerda)) a = (a + total - 1) % total;
+            p.abaMapa = a;
+            if (pressionou(e, Comando::Voltar) || pressionou(e, Comando::Mapa) || pressionou(e, Comando::Pausa)) fecharPendencia(p);
+            break;
+        }
         case Pendencia::Inventario: atualizarInventario(p, e); break;
         case Pendencia::Mural:
             moverCursor(p, e, TOTAL_TALENTOS);
@@ -1805,6 +1814,7 @@ void descerBioma(EstadoPartida& p, const Conteudo& c) {
     }
     p.plano = proximo;
     p.etapa = 0;
+    p.escolhas.assign(1, 0);
     p.poemaUsado = false;   // Poema: 1× por bioma
     p.segredoAtivo = sortearPorcentagem(p.rngGerador, p.ajustes.chanceSecreta);   // SDD §24.5
     p.segredoUsado = false;
@@ -1834,6 +1844,8 @@ void seguirPorta(EstadoPartida& p, const Conteudo& c, const PortaSala& porta) {
     if (!destino) return;
     const OpcaoPorta escolhida = *destino;   // a sala vai ser trocada: copiar antes
     ++p.etapa;
+    if (static_cast<int>(p.escolhas.size()) < p.etapa + 1) p.escolhas.resize(static_cast<std::size_t>(p.etapa + 1), -1);
+    p.escolhas[static_cast<std::size_t>(p.etapa)] = porta.opcao;   // a rota do mapa
     p.salaPrometida = escolhida;
     entrarNaSala(p, c, escolhida.sala, &porta);
 }
@@ -2083,6 +2095,7 @@ bool iniciarTentativa(EstadoPartida& p, const Conteudo& c, std::uint64_t seed, D
         if (!biomaJogavel(c.salas, bioma)) continue;
         if (!gerarBioma(c.salas, bioma, p.rngGerador, p.ajustes.pesoKit, p.plano, erro)) return false;
         p.etapa = 0;
+        p.escolhas.assign(1, 0);
         p.salaPrometida = p.plano.etapas[0].opcoes[0];
         p.segredoAtivo = sortearPorcentagem(p.rngGerador, p.ajustes.chanceSecreta);   // SDD §24.5
         entrarNaSala(p, c, p.salaPrometida.sala, nullptr);
@@ -2467,6 +2480,11 @@ void atualizarPartida(EstadoPartida& p, const Conteudo& c, const EstadoEntrada& 
     }
     if (pressionou(entrada, Comando::Inventario)) {
         abrirInventario(p, false);
+        return;
+    }
+    if (pressionou(entrada, Comando::Mapa)) {   // M, LT ou o botão Mapa do toque (Parte G, 28/11)
+        p.pendencia = Pendencia::Mapa;
+        if (!p.emTentativa) p.abaMapa = 0;   // no Clube e no prólogo não há rota: Derry
         return;
     }
     if (pressionou(entrada, Comando::Ficha) && p.bill.progresso.pontosPendentes > 0) {

@@ -118,7 +118,7 @@
   .tb-rb { right: var(--r); } .tb-lb { right: calc(var(--r) + var(--t) * 1.5); }
   .tbtn.topo { top: calc(var(--jt) + var(--jh) * .19); width: auto; min-width: calc(var(--t) * 1.1); height: calc(var(--t) * .7);
     padding: 0 10px; border-radius: 10px; font: calc(var(--t) * .26) system-ui, sans-serif; }
-  .tb-itens { right: var(--r); } .tb-pausa { right: calc(var(--r) + var(--t) * 1.25); }
+  .tb-itens { right: var(--r); } .tb-pausa { right: calc(var(--r) + var(--t) * 1.25); } .tb-mapa { right: calc(var(--r) + var(--t) * 2.5); }
   .tbtn[hidden] { display: none; }
   /* Escondido à mão: só os botões somem; o analógico fica (andar pelo cenário com a tela limpa). */
   #toque.so-analogico .tbtn, #toque.so-analogico #toque-esconder { display: none; }
@@ -128,7 +128,7 @@
   #toque-esconder, #toque-mostrar, #tela-cheia-botao { position: fixed; z-index: 3; width: 36px; height: 36px; padding: 0;
     border: 1px solid #a58248; border-radius: 8px; background: #080a12cc; color: #f5e5c4; font: 18px system-ui, sans-serif;
     opacity: .6; touch-action: manipulation; }
-  #toque-esconder { pointer-events: auto; right: calc(var(--r) + var(--t) * 2.5); top: calc(var(--jt) + var(--jh) * .19); }
+  #toque-esconder { pointer-events: auto; right: calc(var(--r) + var(--t) * 3.75); top: calc(var(--jt) + var(--jh) * .19); }
   /* Só celular deitado (até 520 px de altura; tablets começam em 768), pedido do Diego em 28/11: o analógico um pouco
      mais para baixo e o LB e o RB nos lados do Y (o LB em cima do X, o RB em cima do B). */
   @media (max-height: 520px) {
@@ -138,7 +138,7 @@
     .tb-lb { right: calc(var(--r) + var(--d) * 2 + var(--t) * .025); }
     .tb-rb { right: calc(var(--r) + var(--t) * .025); }
   }
-  #toque-mostrar { pointer-events: auto; right: calc(var(--r) + var(--t) * 2.5); top: calc(var(--jt) + var(--jh) * .19); }
+  #toque-mostrar { pointer-events: auto; right: calc(var(--r) + var(--t) * 3.75); top: calc(var(--jt) + var(--jh) * .19); }
   #tela-cheia-botao { right: calc(env(safe-area-inset-right) + 10px); top: 62px; }
 </style>
 </head>

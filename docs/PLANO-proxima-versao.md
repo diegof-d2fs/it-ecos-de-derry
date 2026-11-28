@@ -740,11 +740,11 @@ publicado no meio do caminho; a Etapa 0 só prepara a AWS para guardar versões 
 | 1 | Parte C: diagnóstico confirmado e prompts do boneco palhaço e dos suspeitos | ½ dia | Correção rápida, que o jogador já percebe | feita em 28/11 (4 folhas geradas e aprovadas pelo Diego) |
 | 2 | Parte B: pacote de prompts dos ratos e geração no Codex | 1 dia, mais a espera da aprovação | Pode rodar **em paralelo** com a Parte A enquanto o Diego aprova as imagens | feita em 28/11 (16 assets gerados, conferidos e aprovados pelo Diego) |
 | 3 | Parte A: controle na tela, menus por toque e tela cheia | 6 a 8 dias | Ver seção 10 | código feito em 28/11 (controle na tela, menus por toque nas duas levas, curva do dedo, modo app, tela acesa, avisos); falta o teste do Diego no celular (roteiro de 28/11) e os textos da seção 9 no README e na wiki (etapa 6) |
-| 4 | Partes B, C e F: código (8 direções, formas, poderes, evolução, piloto, dano pelo chão, sons agrupados) | 4 a 5 dias | Depois das imagens aprovadas | Parte F feita em 28/11 (adiantada enquanto o Codex gerava os ratos); B e C pendentes |
+| 4 | Partes B, C e F: código (8 direções, formas, poderes, evolução, piloto, dano pelo chão, sons agrupados) | 4 a 5 dias | Depois das imagens aprovadas | Parte F feita em 28/11; Parte C feita em 28/11 (commit `8a2fbd3`, com o teste-guarda de conteúdo); B pendente |
 | 4b | Parte H: chefes 10% mais fortes e 10% mais ágeis (seção 36) | ½ dia | Antes do balanceamento | feita em 28/11 (commit da Parte H; Covil 10/10 no teste, 19/20 em 20 seeds) |
 | 5 | Balanceamento com o piloto e testes | 1 a 2 dias | | pendente |
 | 6 | Wiki, README, CHANGELOG, publicação da v1.1.0 na AWS, novo `.exe`, tag `v1.1.0` | ½ dia | | pendente |
-| 3b | Parte G: o mapa (Derry, bioma, sala), pacote v14 de imagens | 3 a 4 dias, mais a aprovação | Depois dos menus por toque | pendente |
+| 3b | Parte G: o mapa (Derry, bioma, sala), pacote v14 de imagens | 3 a 4 dias, mais a aprovação | Depois dos menus por toque | feita (28/11) |
 | 7 | Parte E: imagens v3 (feed e story) e texto do post com as notas da versão | ½ dia, mais a aprovação | Só depois de tudo no ar | pendente |
 
 **Total:** cerca de 13 a 17 dias de trabalho, mais o tempo de aprovação das imagens (sprites e divulgação). **Custo na AWS:** zero (arquivos estáticos; o pacote de imagens da web cresce alguns MB).
@@ -1031,6 +1031,19 @@ sorteada a cada tentativa. O mapa mostra essa rota real, e não um desenho fixo.
 - **Estimativa:** 3 a 4 dias de código, mais a geração e a aprovação das imagens.
 
 **Decisão G1 (Diego, 28/11): o mapa entra nesta versão, a v1.1.0.** Vem depois dos menus por toque (usa a mesma navegação por toque nas abas); assets no pacote v14, com aprovação.
+
+**Feito (28/11):**
+- `src/jogo/mapa.*` (pura): `montarMapa` com a rota do bioma (feitas, atual, porta escolhida, bifurcação apagada; a
+  etapa seguinte com os ícones das portas; o resto como "?", sem revelar o chefe), a planta da sala só com as células
+  vistas (sem inimigos) e o Bill em células.
+- A partida guarda `escolhas` (a porta de cada etapa); vai no memory card como chave **opcional** `escolhas=` (save da
+  v1.0.0 carrega igual, com a rota sem destaque). `Pendencia::Mapa`: M, LT ou o botão Mapa; ← → e LB/RB trocam a aba;
+  B, Esc, M ou Pausa fecham; o mundo congela. Fora da tentativa (Clube, prólogo) só a aba Derry.
+- `src/cenas/tela_mapa.*`: abas Derry, Este lugar e Esta sala; etiquetas na fonte do jogo (os 8 lugares por
+  `nomeBioma`, mais Rio Kenduskeag, O Canal, Ponte e Igreja); vencidos riscados, o atual com a cabeça do Bill.
+  Toque: abas, deslizar e ‹ Voltar. Botão Mapa de volta ao controle da tela (LT). Rodapé do jogo: "{MAPA} mapa"; a
+  ficha só aparece quando há pontos.
+- Testes: `tests/t_mapa.cpp` (5). QA: `tools/qa/qa_mapa.mjs` (5/5, com fotos das três abas).
 
 ---
 

@@ -12,6 +12,7 @@
 
 #include "cenas/cena.h"
 #include "cenas/tela_inventario.h"
+#include "cenas/tela_mapa.h"
 #include "cenas/ui.h"
 #include "jogo/aparencia.h"
 #include "jogo/clube.h"
@@ -1773,7 +1774,9 @@ void desenharHud(Canvas& canvas, const Recursos& r, const EstadoPartida& p, cons
     }
     // Atalhos (rodapé). Com menu ou diálogo aberto, somem (a caixa ocupa a parte de baixo).
     if (p.pendencia == Pendencia::Nenhuma) desenharTexto(canvas, r.fontePequena, 150, ALTURA_LOGICA - 16.0f,
-                  ajuda("{ATACAR} atacar · {ESPECIAL} especial · {CLARAO} clarão · {DASH} dash · {KIT} kit · {INTERAGIR} interagir · {FICHA} ficha"),
+                  ajuda(p.bill.progresso.pontosPendentes > 0   // a ficha só abre com pontos: só então o atalho dela aparece
+                            ? "{ATACAR} atacar · {ESPECIAL} especial · {CLARAO} clarão · {DASH} dash · {KIT} kit · {MAPA} mapa · {FICHA} ficha"
+                            : "{ATACAR} atacar · {ESPECIAL} especial · {CLARAO} clarão · {DASH} dash · {KIT} kit · {INTERAGIR} interagir · {MAPA} mapa"),
                   rgb(150, 146, 136));
     if (jogo.mostrarMedidor) {
         std::swprintf(t, 160, L"quadro: média %.2f ms · p95 %.2f ms · escala %d× · hostis %d · seed %llu",
@@ -2370,6 +2373,9 @@ void atualizarSala(Jogo& jogo, const EstadoEntrada& entradaBruta, float dt) {
                     else if (p.aba == AbaInventario::Ficha && itemToque == 0) confirmarAgora();
                     break;
                 case Pendencia::Loja: doisToques(static_cast<int>(p.loja.size())); break;
+                case Pendencia::Mapa:   // as abas do mapa (cenas/tela_mapa: 300, 301, 302)
+                    if (itemToque >= 300 && itemToque < 300 + TOTAL_ABAS_MAPA) p.abaMapa = itemToque - 300;
+                    break;
                 case Pendencia::EscolherEco: doisToques(static_cast<int>(p.ofertasEco.size())); break;
                 case Pendencia::SubirNivel: doisToques(TOTAL_ATRIBUTOS); break;
                 case Pendencia::Mural: doisToques(TOTAL_TALENTOS); break;
@@ -2586,6 +2592,7 @@ void desenharSala(const Jogo& jogo, Canvas& canvas) {
     if (p.pendencia == Pendencia::Pausa) desenharPausa(jogo, canvas, r, p);
     if (s.menuAssistir) desenharMenuAssistir(jogo, canvas, r, s.cursorAssistir);
     if (p.pendencia == Pendencia::Inventario) desenharTelaInventario(jogo, canvas, r, p, jogo.tempoTotal);
+    if (p.pendencia == Pendencia::Mapa) desenharTelaMapa(jogo, canvas, r, p);
     desenharDialogo(jogo, canvas, r, p, jogo.entrada.ultimoUsado == Dispositivo::Gamepad, jogo.tempoTotal);
     desenharEscolhaEco(jogo, canvas, r, p, jogo.tempoTotal);
     desenharLoja(jogo, canvas, r, p);

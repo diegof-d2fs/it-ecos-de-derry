@@ -203,7 +203,9 @@ struct Notificacao {
 // Dialogo (Etapa 7.3): caixa de diálogo; o mundo congela enquanto se lê.
 // EscolherEco (Etapa 8.1): 3 cartas de Eco; o mundo congela até escolher.
 // Loja (Etapa 8.2): as ofertas do Elias; o mundo congela enquanto se compra.
-enum class Pendencia : std::uint8_t { Nenhuma, SubirNivel, Pausa, Inventario, Mural, Quadro, Alcapao, Dialogo, EscolherEco, Loja };
+// Mapa (Parte G, 28/11): Derry, o bioma e a sala (cenas/tela_mapa); o mundo congela enquanto está aberto.
+enum class Pendencia : std::uint8_t { Nenhuma, SubirNivel, Pausa, Inventario, Mural, Quadro, Alcapao, Dialogo, EscolherEco, Loja, Mapa };
+constexpr int TOTAL_ABAS_MAPA = 3;   // 0 Derry, 1 o bioma (a rota), 2 a sala (a planta)
 
 // Conversa aberta. `atual` aponta para Conteudo::dialogos (carregado uma vez, nunca cresce).
 struct EstadoDialogo {
@@ -316,6 +318,8 @@ struct EstadoPartida {
     Rng rngGerador;                  // separado do combate: lutar não muda o mapa da tentativa
     PlanoBioma plano;
     int etapa = 0;                   // índice em plano.etapas da sala atual
+    std::vector<int> escolhas;       // a porta escolhida em cada etapa do bioma atual (o mapa mostra a rota, 28/11)
+    int abaMapa = 1;                 // a aba do mapa aberta por último (abre na do bioma)
     OpcaoPorta salaPrometida;        // o que a porta prometeu (entregue ao concluir a sala)
     // Pendência (mundo congelado, tempo não conta)
     Pendencia pendencia = Pendencia::Nenhuma;
