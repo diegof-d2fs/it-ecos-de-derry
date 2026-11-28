@@ -1,14 +1,17 @@
 // QA do controle na tela (Parte A do plano, prova de conceito, 28/11): celular emulado no Edge headless.
 // Serve o build-web puro (sem a AWS simulada): sem config.json, a URL ?jogar começa direto na sala.
 // Uso: node tools/qa/qa_toque.mjs [pasta das fotos]
+//      ECOS_QA_URL=https://ecosdederry.click/previa/index.html node tools/qa/qa_toque.mjs [pasta]   (a prévia na AWS)
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { RAIZ, espera, abrirEdge, placar } from './cdp.mjs';
 
 const PORTA = 8772, BASE = `http://127.0.0.1:${PORTA}`;
+const REMOTO = process.env.ECOS_QA_URL || '';   // a prévia na AWS: sem servidor local
+const endereco = (caminho) => REMOTO ? REMOTO + caminho.replace(/^\//, '') : BASE + caminho;
 const pasta = process.argv[2];
 const {ok, falhas, erro} = placar();
-const servidor = spawn('python', ['-m', 'http.server', String(PORTA), '--bind', '127.0.0.1', '--directory', join(RAIZ, 'build-web')], {stdio: 'ignore'});
+const servidor = REMOTO ? {kill() {}} : spawn('python', ['-m', 'http.server', String(PORTA), '--bind', '127.0.0.1', '--directory', join(RAIZ, 'build-web')], {stdio: 'ignore'});
 await espera(1500);
 const p = await abrirEdge({porta: 9335, pastaFotos: pasta});
 
@@ -36,7 +39,7 @@ await p.cdp('Page.addScriptToEvaluateOnNewDocument', {source: `window.__fisicos 
   Object.defineProperty(navigator, 'getGamepads', {configurable: true, writable: true, value: () => window.__fisicos});`});
 
 async function abrir(caminho) {
-  await p.cdp('Page.navigate', {url: BASE + caminho});
+  await p.cdp('Page.navigate', {url: endereco(caminho)});
   // Versão local (sem AWS): a tela de acesso pede "Jogar sem conta" (convidado).
   if (await p.ate(`!document.getElementById('acesso').hidden && !document.getElementById('sem-conta').disabled`, 30000)) {
     const [x, y] = await centroDe('#sem-conta');

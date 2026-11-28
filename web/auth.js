@@ -30,6 +30,9 @@
   };
   function parametrosDemo() {
     if (!config) return location.search || ''; // só desenvolvimento local, sem AWS
+    // Prévia (ecosdederry.click/previa/, versão guardada que ainda não está no ar): só o "?jogar", que começa direto
+    // na sala, para testar o controle na tela enquanto o menu ainda não responde ao toque. Nenhuma outra opção.
+    if (location.pathname.startsWith('/previa/')) return new URLSearchParams(location.search).has('jogar') ? '?jogar' : '';
     const slug = new URLSearchParams(location.search).get('demo');
     return administrador && Object.hasOwn(demos, slug) ? demos[slug] : '';
   }

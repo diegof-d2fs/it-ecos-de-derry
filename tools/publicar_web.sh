@@ -16,6 +16,8 @@
 #   bash tools/publicar_web.sh rollback         volta para a versão que estava no ar antes da atual
 #   bash tools/publicar_web.sh ativar vX.Y.Z    coloca no ar uma versão guardada
 #   bash tools/publicar_web.sh migrar           uma vez só: copia a raiz do bucket para releases/v1.0.0
+#   bash tools/publicar_web.sh previa           sobe o build atual (pode ser -dev) em ecosdederry.click/previa/ para
+#                                               testar no celular, SEM mudar o que está no ar
 #   bash tools/publicar_web.sh preparar         cria o bucket e a distribuição (ambiente novo), sem enviar nada
 # ECOS_ENSAIO=1 antes do comando: só mostra o que mudaria na AWS (as leituras acontecem de verdade).
 # Antes de publicar: tools/export_web.py e o build web (emcmake cmake -S . -B build-web && cmake --build build-web).
@@ -24,8 +26,8 @@ cd "$(dirname "$0")/.."
 MODO="${1:-publicar}"
 ALVO="${2:-}"
 case "$MODO" in
-    publicar|preparar|listar|rollback|ativar|migrar) ;;
-    *) echo "Uso: bash tools/publicar_web.sh [publicar|listar|rollback|ativar vX.Y.Z|migrar|preparar]" >&2; exit 2 ;;
+    publicar|preparar|listar|rollback|ativar|migrar|previa) ;;
+    *) echo "Uso: bash tools/publicar_web.sh [publicar|listar|rollback|ativar vX.Y.Z|migrar|previa|preparar]" >&2; exit 2 ;;
 esac
 ENSAIO="${ECOS_ENSAIO:-0}"
 GUARDAR=5                      # versões guardadas no bucket
@@ -87,6 +89,23 @@ aplicar_politica() {   # só esta distribuição lê; a raiz continua liberada a
           \"arn:aws:s3:::$BUCKET/auth.js\", \"arn:aws:s3:::$BUCKET/menu.jpg\",
           \"arn:aws:s3:::$BUCKET/config.json\", \"arn:aws:s3:::$BUCKET/assets/musics/*\"],
         \"Condition\": {\"StringEquals\": {\"AWS:SourceArn\": \"$arn\"}}}]}"
+}
+
+# Sobe o pacote web/dist para uma pasta do bucket. Os arquivos pesados vêm com ?v=versão no endereço: podem
+# ficar um dia no cache do navegador. O index.html por último: a pasta só "existe" quando está completa.
+enviar_pasta() {
+    local P="$1"
+    mudar s3 cp "$DIST/index.js" "$P/index.js" --content-type "text/javascript" --cache-control "max-age=86400" --only-show-errors
+    mudar s3 cp "$DIST/index.wasm" "$P/index.wasm" --content-type "application/wasm" --cache-control "max-age=86400" --only-show-errors
+    mudar s3 cp "$DIST/index.data" "$P/index.data" --content-type "application/octet-stream" --cache-control "max-age=86400" --only-show-errors
+    mudar s3 cp "$DIST/auth.js" "$P/auth.js" --content-type "text/javascript" --cache-control "max-age=86400" --only-show-errors
+    mudar s3 cp "$DIST/toque.js" "$P/toque.js" --content-type "text/javascript" --cache-control "max-age=86400" --only-show-errors
+    mudar s3 cp "$DIST/vendor/nipplejs.js" "$P/vendor/nipplejs.js" --content-type "text/javascript" --cache-control "max-age=86400" --only-show-errors
+    mudar s3 cp "$DIST/vendor/LICENSE-nipplejs.txt" "$P/vendor/LICENSE-nipplejs.txt" --content-type "text/plain; charset=utf-8" --cache-control "max-age=86400" --only-show-errors
+    mudar s3 cp "$DIST/menu.jpg" "$P/menu.jpg" --content-type "image/jpeg" --cache-control "max-age=86400" --only-show-errors
+    mudar s3 cp "$DIST/config.json" "$P/config.json" --content-type "application/json" --cache-control "no-cache" --only-show-errors
+    mudar s3 sync "$DIST/assets/musics" "$P/assets/musics" --content-type "audio/mpeg" --cache-control "max-age=86400" --only-show-errors
+        mudar s3 cp "$DIST/index.html" "$P/index.html" --content-type "text/html; charset=utf-8" --cache-control "no-cache" --only-show-errors
 }
 
 # Coloca uma versão guardada no ar: troca o origin path, espera a distribuição propagar e limpa o cache.
@@ -197,6 +216,8 @@ if [ "$MODO" = "publicar" ]; then
         echo "VERSAO é '$VERSAO_ARQ': versão de desenvolvimento não vai para o ar. Troque para X.Y.Z antes." >&2
         exit 1
     fi
+fi
+if [ "$MODO" = "publicar" ] || [ "$MODO" = "previa" ]; then
     if [ ! -f web/config.local.json ]; then
         echo "Falta web/config.local.json (API e login). Configure antes de publicar." >&2
         exit 1
@@ -205,12 +226,12 @@ if [ "$MODO" = "publicar" ]; then
         echo "build-web/index.html não é da versão $VERSAO_ARQ. Rode cmake --build build-web antes." >&2
         exit 1
     fi
-    if ! git tag --points-at HEAD | grep -qx "$VERSAO"; then
+    if [ "$MODO" = "publicar" ] && ! git tag --points-at HEAD | grep -qx "$VERSAO"; then
         echo "aviso: o commit atual não tem a tag $VERSAO (crie com git tag -a $VERSAO)." >&2
     fi
 fi
 DIST="web/dist"
-if [ "$MODO" = "publicar" ]; then
+if [ "$MODO" = "publicar" ] || [ "$MODO" = "previa" ]; then
     rm -rf "$DIST" && mkdir -p "$DIST/assets/musics"
     cp build-web/index.html build-web/index.js build-web/index.wasm build-web/index.data build-web/auth.js build-web/menu.jpg "$DIST/"
     cp build-web/toque.js "$DIST/" && mkdir -p "$DIST/vendor" && cp build-web/vendor/* "$DIST/vendor/"
@@ -220,6 +241,55 @@ if [ "$MODO" = "publicar" ]; then
     sed -i -E "s#(src=\"?)index\\.js(\"?)#\\1index.js?v=$VERSAO_ARQ\\2#" "$DIST/index.html"
     grep -q "index.js?v=$VERSAO_ARQ" "$DIST/index.html" || { echo "Não consegui pôr a versão no index.js do index.html." >&2; exit 1; }
     echo "pacote $VERSAO: $(du -sh "$DIST" | cut -f1)"
+fi
+
+# ---------- prévia: ecosdederry.click/previa/ (releases/previa/), sem mexer no que está no ar ----------
+# O CloudFront ganha (uma vez) uma segunda origem, o MESMO bucket com origin path /releases, e o caminho /previa/*
+# apontando para ela: /previa/index.html → s3://<bucket>/releases/previa/index.html. A origem do jogo no ar
+# (s3-jogo) e o rollback não mudam. Custo zero: mesma distribuição, mesmo bucket.
+garantir_previa() {
+    local cfg="$TMP/cf_previa.json" novo="$TMP/cf_previa_novo.json" etag precisa
+    aws cloudfront get-distribution-config --id "$DIST_ID" > "$cfg"
+    etag=$(python -c "import json,sys;print(json.load(open(sys.argv[1]))['ETag'])" "$cfg")
+    precisa=$(python - "$cfg" "$novo" <<'PY'
+import copy, json, sys
+dados = json.load(open(sys.argv[1]))["DistributionConfig"]
+origens = dados["Origins"]["Items"]
+if any(o["Id"] == "s3-previa" for o in origens):
+    print("nao")
+    sys.exit()
+jogo = next(o for o in origens if o["Id"] == "s3-jogo")
+previa = copy.deepcopy(jogo)
+previa["Id"], previa["OriginPath"] = "s3-previa", "/releases"
+origens.append(previa)
+dados["Origins"]["Quantity"] = len(origens)
+comportamento = copy.deepcopy(dados["DefaultCacheBehavior"])
+comportamento["PathPattern"] = "/previa/*"
+comportamento["TargetOriginId"] = "s3-previa"
+cb = dados.setdefault("CacheBehaviors", {"Quantity": 0})
+cb.setdefault("Items", []).append(comportamento)
+cb["Quantity"] = len(cb["Items"])
+json.dump(dados, open(sys.argv[2], "w"))
+print("sim")
+PY
+)
+    if [ "$precisa" = "sim" ]; then
+        echo "CloudFront: criando o caminho /previa/ (uma vez só)"
+        mudar cloudfront update-distribution --id "$DIST_ID" --if-match "$etag" --distribution-config "file://$novo"             --query Distribution.Status --output text
+        if [ "$ENSAIO" != "1" ]; then
+            echo "esperando o CloudFront propagar (alguns minutos)..."
+            aws cloudfront wait distribution-deployed --id "$DIST_ID"
+        fi
+    fi
+}
+if [ "$MODO" = "previa" ]; then
+    [ -n "$DIST_ID" ] || { echo "Falta $ESTADO (distribuição)." >&2; exit 1; }
+    garantir_previa
+    enviar_pasta "s3://$BUCKET/releases/previa"
+    mudar cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/previa/*" --query Invalidation.Id --output text
+    echo "prévia $VERSAO_ARQ (o jogo no ar continua: $(versao_no_ar))"
+    echo "  https://ecosdederry.click/previa/index.html?jogar"
+    exit 0
 fi
 
 # ---------- 2. bucket privado ----------
@@ -291,19 +361,7 @@ if [ "$NO_AR" = "raiz" ]; then
 fi
 aplicar_politica
 P="s3://$BUCKET/releases/$VERSAO"
-# Os arquivos pesados vêm com ?v=versão no endereço: podem ficar um dia no cache do navegador.
-mudar s3 cp "$DIST/index.js" "$P/index.js" --content-type "text/javascript" --cache-control "max-age=86400" --only-show-errors
-mudar s3 cp "$DIST/index.wasm" "$P/index.wasm" --content-type "application/wasm" --cache-control "max-age=86400" --only-show-errors
-mudar s3 cp "$DIST/index.data" "$P/index.data" --content-type "application/octet-stream" --cache-control "max-age=86400" --only-show-errors
-mudar s3 cp "$DIST/auth.js" "$P/auth.js" --content-type "text/javascript" --cache-control "max-age=86400" --only-show-errors
-mudar s3 cp "$DIST/toque.js" "$P/toque.js" --content-type "text/javascript" --cache-control "max-age=86400" --only-show-errors
-mudar s3 cp "$DIST/vendor/nipplejs.js" "$P/vendor/nipplejs.js" --content-type "text/javascript" --cache-control "max-age=86400" --only-show-errors
-mudar s3 cp "$DIST/vendor/LICENSE-nipplejs.txt" "$P/vendor/LICENSE-nipplejs.txt" --content-type "text/plain; charset=utf-8" --cache-control "max-age=86400" --only-show-errors
-mudar s3 cp "$DIST/menu.jpg" "$P/menu.jpg" --content-type "image/jpeg" --cache-control "max-age=86400" --only-show-errors
-mudar s3 cp "$DIST/config.json" "$P/config.json" --content-type "application/json" --cache-control "no-cache" --only-show-errors
-mudar s3 sync "$DIST/assets/musics" "$P/assets/musics" --content-type "audio/mpeg" --cache-control "max-age=86400" --only-show-errors
-# Por último o index.html: a pasta só "existe" (existe_versao) quando está completa.
-mudar s3 cp "$DIST/index.html" "$P/index.html" --content-type "text/html; charset=utf-8" --cache-control "no-cache" --only-show-errors
+enviar_pasta "$P"
 echo "guardada: releases/$VERSAO (versão no ar até agora: $NO_AR)"
 ativar "$VERSAO" recem_enviada
 limpar_antigas
