@@ -88,6 +88,8 @@ if(EMSCRIPTEN)
         "SHELL:--exclude-file *.mp3")
     add_custom_target(copiar_web ALL
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/web/auth.js" "${CMAKE_BINARY_DIR}/auth.js"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/web/toque.js" "${CMAKE_BINARY_DIR}/toque.js"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/web/vendor" "${CMAKE_BINARY_DIR}/vendor"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/assets/jogo_web/cena_menu_inicial.png" "${CMAKE_BINARY_DIR}/menu.jpg")
     add_dependencies(copiar_web ecos_web)
     return()

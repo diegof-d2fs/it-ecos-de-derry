@@ -436,8 +436,10 @@
   const nintendo = (g) => /057e|nintendo|switch|pro controller|joy-con/i.test(g.id || '');
   let voltarApertado = false;
   setInterval(() => {
+    // O controle virtual da tela (toque.js) fica de fora: escondido com painel aberto, e um B virtual "preso" não
+    // pode fechar o painel (proteção extra).
     const apertado = [...(navigator.getGamepads?.() || [])].some(g =>
-      g?.buttons?.[nintendo(g) ? 0 : 1]?.pressed);
+      g && !/^Ecos Toque/.test(g.id || '') && g.buttons?.[nintendo(g) ? 0 : 1]?.pressed);
     const aberto = fechaveis().find(p => !p.hidden);
     if (aberto && apertado && !voltarApertado) fechar(aberto);
     voltarApertado = apertado;

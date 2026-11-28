@@ -1,0 +1,159 @@
+// QA do controle na tela (Parte A do plano, prova de conceito, 28/11): celular emulado no Edge headless.
+// Serve o build-web puro (sem a AWS simulada): sem config.json, a URL ?jogar começa direto na sala.
+// Uso: node tools/qa/qa_toque.mjs [pasta das fotos]
+import { spawn } from 'node:child_process';
+import { join } from 'node:path';
+import { RAIZ, espera, abrirEdge, placar } from './cdp.mjs';
+
+const PORTA = 8772, BASE = `http://127.0.0.1:${PORTA}`;
+const pasta = process.argv[2];
+const {ok, falhas, erro} = placar();
+const servidor = spawn('python', ['-m', 'http.server', String(PORTA), '--bind', '127.0.0.1', '--directory', join(RAIZ, 'build-web')], {stdio: 'ignore'});
+await espera(1500);
+const p = await abrirEdge({porta: 9335, pastaFotos: pasta});
+
+const estado = () => p.js('window.ecosToque.estado()');
+// Toques (Input.dispatchTouchEvent): cada dedo com o seu id.
+const tocar = (type, pontos) => p.cdp('Input.dispatchTouchEvent', {type, touchPoints: pontos.map(([x, y, id]) => ({x, y, id}))});
+const centroDe = (sel) => p.js(`(() => { const r = document.querySelector('${sel}').getBoundingClientRect();
+  return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]; })()`);
+// "Assinatura" do canvas (média de brilho em blocos): muda muito quando a câmera anda com o Bill.
+const assinatura = () => p.js(`(() => { const c = document.getElementById('tela'); const g = c.getContext('2d');
+  const d = g.getImageData(0, 0, c.width, c.height).data; const v = []; const bw = Math.floor(c.width / 8), bh = Math.floor(c.height / 6);
+  for (let by = 0; by < 6; by++) for (let bx = 0; bx < 8; bx++) { let s = 0, n = 0;
+    for (let y = by * bh; y < (by + 1) * bh; y += 4) for (let x = bx * bw; x < (bx + 1) * bw; x += 4) { const i = (y * c.width + x) * 4; s += d[i] + d[i + 1] + d[i + 2]; n++; }
+    v.push(s / n); } return v; })()`);
+const distancia = (a, b) => a.reduce((s, x, i) => s + Math.abs(x - b[i]), 0) / a.length;
+
+async function celular(largura, altura) {
+  await p.cdp('Emulation.setDeviceMetricsOverride', {width: largura, height: altura, deviceScaleFactor: 2, mobile: true,
+    screenOrientation: {type: 'landscapePrimary', angle: 90}});
+  await p.cdp('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 5});
+  await p.cdp('Emulation.setEmulatedMedia', {features: [{name: 'pointer', value: 'coarse'}, {name: 'any-pointer', value: 'coarse'}]});
+}
+// Controle físico simulado: o navigator.getGamepads "original" (antes do toque.js) devolve window.__fisicos.
+await p.cdp('Page.addScriptToEvaluateOnNewDocument', {source: `window.__fisicos = [];
+  Object.defineProperty(navigator, 'getGamepads', {configurable: true, writable: true, value: () => window.__fisicos});`});
+
+async function abrir(caminho) {
+  await p.cdp('Page.navigate', {url: BASE + caminho});
+  // Versão local (sem AWS): a tela de acesso pede "Jogar sem conta" (convidado).
+  if (await p.ate(`!document.getElementById('acesso').hidden && !document.getElementById('sem-conta').disabled`, 30000)) {
+    const [x, y] = await centroDe('#sem-conta');
+    await tocar('touchStart', [[x, y, 9]]); await tocar('touchEnd', []);
+    await p.js(`document.getElementById('sem-conta').click(); true`);
+  }
+  if (!await p.ate(`typeof window.ecosCarregou === 'function' && document.getElementById('jogar').style.display === 'block'`, 120000)) return false;
+  await tocar('touchStart', [[300, 180, 1]]); await tocar('touchEnd', []);
+  await espera(3000);
+  return true;
+}
+
+try {
+  await celular(667, 375);
+  ok(await p.js(`matchMedia('(pointer: coarse)').matches`), 'celular emulado: pointer coarse');
+
+  // 1. Menu inicial: o controle na tela fica escondido (navegação por toque direto, seção 5).
+  ok(await abrir('/'), 'jogo carregou (menu)');
+  let e = await estado();
+  ok(e.cena === 'menu' && !e.visivel, `no menu o controle fica escondido (cena=${e.cena}, visivel=${e.visivel})`);
+  await p.foto('toque_menu_667.png');
+
+  // 2. Em jogo: aparece.
+  ok(await abrir('/?jogar'), 'jogo carregou direto na sala');
+  ok(await p.ate(`window.ecosToque.estado().visivel`, 15000), 'em jogo, no toque, sem controle: o controle aparece');
+  await espera(4000);   // o Bill acorda na sala
+  await p.foto('toque_jogo_667.png');
+
+  // 3. Analógico: arrastar na metade esquerda move o Bill (a câmera anda).
+  const parado1 = await assinatura(); await espera(1500); const parado2 = await assinatura();
+  const ruido = distancia(parado1, parado2);
+  await tocar('touchStart', [[150, 250, 1]]);
+  for (let k = 1; k <= 6; k++) { await tocar('touchMove', [[150 + k * 12, 250, 1]]); await espera(60); }
+  e = await estado();
+  ok(e.eixos[0] > 0.5 && Math.abs(e.eixos[1]) < 0.3, `analógico para a direita: eixos ${e.eixos.map(v => v.toFixed(2))}`);
+  await espera(1800);
+  const andando = await assinatura();
+  const mudou = distancia(parado2, andando);
+  ok(mudou > ruido * 3 + 1, `o Bill andou com o analógico (mudança ${mudou.toFixed(1)} × ruído parado ${ruido.toFixed(1)})`);
+  // 4. Dois dedos: andar e atacar ao mesmo tempo.
+  const [xX, yX] = await centroDe('.tb-x');
+  await tocar('touchMove', [[222, 250, 1], [xX, yX, 2]]);
+  await espera(200);
+  e = await estado();
+  ok(e.apertados.includes(2) && e.eixos[0] > 0.5, `andar e atacar juntos (apertados ${e.apertados}, eixo x ${e.eixos[0].toFixed(2)})`);
+  await tocar('touchEnd', []);
+  await espera(300);
+  e = await estado();
+  ok(e.apertados.length === 0 && e.eixos[0] === 0, 'soltar os dedos solta tudo');
+
+  // 5. Dedo que escorrega do A para o B: solta o A e aperta o B.
+  const [xA, yA] = await centroDe('.tb-a'), [xB, yB] = await centroDe('.tb-b');
+  await tocar('touchStart', [[xA, yA, 3]]); await espera(150);
+  ok((await estado()).apertados.join() === '0', 'A apertado');
+  await tocar('touchMove', [[Math.round((xA + xB) / 2), Math.round((yA + yB) / 2), 3]]); await tocar('touchMove', [[xB, yB, 3]]); await espera(150);
+  ok((await estado()).apertados.join() === '1', 'dedo escorregou para o B: só o B apertado');
+  await tocar('touchEnd', []); await espera(150);
+
+  // 6. Ficha = gatilho esquerdo + direcional para cima (6 e 12 juntos).
+  const [xF, yF] = await centroDe('.tb-ficha');
+  await tocar('touchStart', [[xF, yF, 4]]); await espera(150);
+  ok((await estado()).apertados.join() === '6,12', 'Ficha aperta 6 e 12');
+  await tocar('touchEnd', []); await espera(400);
+
+  // 7. Controle físico conectado: some na hora; desconectado: volta.
+  await p.js(`window.__fisicos = [{id: 'Xbox Wireless Controller', index: 0, connected: true, mapping: 'standard', timestamp: 1,
+    axes: [0,0,0,0], buttons: Array.from({length: 17}, () => ({pressed: false, touched: false, value: 0}))}];
+    window.dispatchEvent(new Event('gamepadconnected')); true`);
+  await espera(400);
+  ok(!(await estado()).visivel, 'controle físico conectado: o da tela some');
+  await p.js(`window.__fisicos = []; window.dispatchEvent(new Event('gamepaddisconnected')); true`);
+  await espera(400);
+  ok((await estado()).visivel, 'controle físico desconectado: o da tela volta');
+
+  // 8. Painel HTML aberto: escondido.
+  await p.js(`window.ecosAcesso.abrirFeedback(); true`); await espera(400);
+  ok(!(await estado()).visivel, 'painel aberto (feedback): escondido');
+  await p.js(`document.getElementById('feedback-fechar').click(); true`); await espera(400);
+  ok((await estado()).visivel, 'painel fechado: volta');
+
+  // 9. Tecla física (tablet com teclado): esconde até o próximo toque.
+  await p.cdp('Input.dispatchKeyEvent', {type: 'keyDown', key: 'a', code: 'KeyA'}); await p.cdp('Input.dispatchKeyEvent', {type: 'keyUp', key: 'a', code: 'KeyA'});
+  await espera(400);
+  ok(!(await estado()).visivel, 'tecla física: escondido');
+  await tocar('touchStart', [[150, 300, 5]]); await tocar('touchEnd', []); await espera(400);
+  ok((await estado()).visivel, 'tocou na tela: volta');
+
+  // 10. Esconder à mão (×) e mostrar de novo (🎮).
+  const [xE, yE] = await centroDe('#toque-esconder');
+  await tocar('touchStart', [[xE, yE, 6]]); await tocar('touchEnd', []); await espera(400);
+  ok(!(await estado()).visivel && await p.js(`!document.getElementById('toque-mostrar').hidden`), 'escondido à mão, com o botão para mostrar');
+  const [xM, yM] = await centroDe('#toque-mostrar');
+  await tocar('touchStart', [[xM, yM, 7]]); await tocar('touchEnd', []); await espera(400);
+  ok((await estado()).visivel, 'mostrar de novo');
+
+  // 11. Tela cheia recusada pelo navegador: nada quebra.
+  await p.js(`Element.prototype.requestFullscreen = () => Promise.reject(new Error('recusado')); true`);
+  await tocar('touchStart', [[150, 300, 8]]); await tocar('touchEnd', []); await espera(500);
+  ok(true, 'tela cheia recusada: sem erro (conferido no fim)');
+
+  // 12. Os 6 tamanhos de tela da seção 11, com foto de cada um.
+  for (const [w, h, nome] of [[667, 375, 'iphone_se'], [932, 430, 'iphone_15_pro_max'], [800, 360, 'android_pequeno'],
+                              [915, 412, 'android_grande'], [1180, 820, 'ipad'], [1280, 800, 'tablet_android']]) {
+    await celular(w, h); await espera(1500);
+    const t = await p.js(`(() => { const r = document.querySelector('.tb-a').getBoundingClientRect(); return [r.width, r.height]; })()`);
+    ok(t[0] >= 44 && t[0] <= 80, `${nome} (${w}×${h}): botão A com ${Math.round(t[0])} px (entre 44 e 80)`);
+    await p.foto(`toque_${nome}.png`);
+  }
+
+  // 13. PC (mouse, pointer fine): nunca aparece.
+  await p.cdp('Emulation.setTouchEmulationEnabled', {enabled: false});
+  await p.cdp('Emulation.setEmulatedMedia', {features: [{name: 'pointer', value: 'fine'}, {name: 'any-pointer', value: 'fine'}]});
+  await p.cdp('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
+  await espera(600);
+  ok(!(await estado()).visivel, 'PC com mouse: o controle da tela não aparece');
+} catch (err) { console.log('ERRO', err.message); erro(); }
+ok(p.erros.length === 0, 'sem exceções nem diálogos na página' + (p.erros.length ? ': ' + p.erros.join(' | ') : ''));
+console.log(falhas() ? `${falhas()} falha(s)` : 'TUDO OK');
+p.fechar(); servidor.kill();
+process.exit(falhas() ? 1 : 0);

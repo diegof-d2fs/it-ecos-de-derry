@@ -6,6 +6,7 @@ célula tem figura. Gera uma prancha ampliada com rótulos, com a folha antiga d
 
 Uso: python tools/conferir_8dir.py <pasta de saída> nome_8dir [nome_8dir ...]   (lê os masters em assets/)
 """
+import re
 import sys
 sys.stdout.reconfigure(encoding="utf-8")
 from pathlib import Path
@@ -79,6 +80,42 @@ def prancha(nome, saida):
     return caminho
 
 
+def grade_do_pacote(nome):
+    """(colunas, linhas) da GERAÇÃO: a tabela do pacote v13, ou o master 4×2 / 3×2 das folhas de uma linha longa."""
+    mestre = {"fx_evolucao": (4, 2), "fx_estouro_brasa": (3, 2)}
+    if nome in mestre:
+        return mestre[nome]
+    texto = (ROOT / "instructions" / "Prompts-Assets-IT-v13-ratos.md").read_text(encoding="utf-8")
+    m = re.search(rf"\| {re.escape(nome)}\.png \| .*?(\d+) colunas? × (\d+) linhas?", texto)
+    return (int(m[1]), int(m[2])) if m else (1, 1)
+
+
+def conferir_efeito(nome, saida):
+    """Efeitos e folhas que não são de 8 direções: transparência, células vazias e a prancha com a grade."""
+    im = Image.open(ROOT / "assets" / f"{nome}.png").convert("RGBA")
+    cols, rows = grade_do_pacote(nome)
+    f = celulas(im, cols, rows)
+    problemas = []
+    if Image.open(ROOT / "assets" / f"{nome}.png").getextrema()[3][0] > 0:
+        problemas.append("sem transparência")
+    vazias = [(r, c) for r in range(rows) for c in range(cols) if (f[r][c][..., 3] > 0.1).mean() < 0.005]
+    if vazias:
+        problemas.append(f"células vazias: {vazias}")
+    largura = 1100   # ampliada (ou reduzida) para a largura da prancha, sem suavizar
+    grande = im.resize((largura, max(1, round(im.height * largura / im.width))), Image.NEAREST)
+    fundo = Image.new("RGBA", grande.size, (90, 90, 100, 255))
+    fundo.alpha_composite(grande)
+    d = ImageDraw.Draw(fundo)
+    for c in range(1, cols):
+        d.line([(c * grande.width // cols, 0), (c * grande.width // cols, grande.height)], fill=(255, 255, 0, 90))
+    for r in range(1, rows):
+        d.line([(0, r * grande.height // rows), (grande.width, r * grande.height // rows)], fill=(255, 255, 0, 90))
+    d.text((4, 4), f"{nome} ({cols} x {rows})", fill=(255, 255, 255, 255))
+    caminho = Path(saida) / f"conferir_{nome}.png"
+    fundo.save(caminho)
+    return im.size, problemas, caminho
+
+
 def main():
     saida, nomes = sys.argv[1], sys.argv[2:]
     Path(saida).mkdir(parents=True, exist_ok=True)
@@ -87,6 +124,11 @@ def main():
         if not (ROOT / "assets" / f"{n}.png").exists():
             print(f"{n}: não gerada")
             falhou = True
+            continue
+        if not n.endswith("_8dir"):
+            tam, problemas, caminho = conferir_efeito(n, saida)
+            falhou |= bool(problemas)
+            print(f"{n}: {tam[0]}x{tam[1]}  {'OK' if not problemas else 'PROBLEMA: ' + '; '.join(problemas)}  prancha: {caminho}")
             continue
         tam, perfil, costas, problemas = medir(n)
         falhou |= bool(problemas)

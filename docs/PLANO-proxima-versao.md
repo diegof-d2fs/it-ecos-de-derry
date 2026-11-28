@@ -736,9 +736,9 @@ publicado no meio do caminho; a Etapa 0 só prepara a AWS para guardar versões 
 |---|---|---|---|---|
 | 0 | Versão e rollback (seção 33) | ½ dia | Antes de tudo: toda publicação depende dela | feita em 28/11 (commit `4811e87`, tag `v1.0.0`, AWS migrada para `releases/v1.0.0`) |
 | 1 | Parte C: diagnóstico confirmado e prompts do boneco palhaço e dos suspeitos | ½ dia | Correção rápida, que o jogador já percebe | feita em 28/11 (4 folhas geradas e aprovadas pelo Diego) |
-| 2 | Parte B: pacote de prompts dos ratos e geração no Codex | 1 dia, mais a espera da aprovação | Pode rodar **em paralelo** com a Parte A enquanto o Diego aprova as imagens | pendente |
-| 3 | Parte A: controle na tela, menus por toque e tela cheia | 6 a 8 dias | Ver seção 10 | pendente |
-| 4 | Partes B, C e F: código (8 direções, formas, poderes, evolução, piloto, dano pelo chão, sons agrupados) | 4 a 5 dias | Depois das imagens aprovadas | pendente |
+| 2 | Parte B: pacote de prompts dos ratos e geração no Codex | 1 dia, mais a espera da aprovação | Pode rodar **em paralelo** com a Parte A enquanto o Diego aprova as imagens | feita em 28/11 (16 assets gerados, conferidos e aprovados pelo Diego) |
+| 3 | Parte A: controle na tela, menus por toque e tela cheia | 6 a 8 dias | Ver seção 10 | em andamento: prova de conceito feita em 28/11 (QA 29/29); faltam menus por toque (1b) e integração (2) |
+| 4 | Partes B, C e F: código (8 direções, formas, poderes, evolução, piloto, dano pelo chão, sons agrupados) | 4 a 5 dias | Depois das imagens aprovadas | Parte F feita em 28/11 (adiantada enquanto o Codex gerava os ratos); B e C pendentes |
 | 5 | Balanceamento com o piloto e testes | 1 a 2 dias | | pendente |
 | 6 | Wiki, README, CHANGELOG, publicação da v1.1.0 na AWS, novo `.exe`, tag `v1.1.0` | ½ dia | | pendente |
 | 7 | Parte E: imagens v3 (feed e story) e texto do post com as notas da versão | ½ dia, mais a aprovação | Só depois de tudo no ar | pendente |

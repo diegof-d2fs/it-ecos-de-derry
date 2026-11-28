@@ -77,6 +77,9 @@ EM_JS(void, js_sincronizar_saves, (), {
 EM_JS(void, js_carregou, (), { if (window.ecosCarregou) window.ecosCarregou(); });
 // A capa ("clique para jogar") está fechada? Enquanto ela aparece, o jogo não ouve teclado nem controle.
 EM_JS(int, js_liberado, (), { return window.ecosJogando ? 1 : 0; });
+// O controle na tela (web/toque.js) só aparece com o jogo em andamento (Diego, 25/11): no menu, na história e nos
+// cartões a navegação é por toque direto.
+EM_JS(void, js_cena, (int emJogo), { window.ecosCena = emJogo ? 'jogo' : 'menu'; });
 
 
 // ---------- teclado ----------
@@ -223,8 +226,14 @@ void lerEntrada(Jogo& jogo, bool focada) {
     const std::string n = jogo.controle.nome;
     definirEstiloControle(temControle ? estiloDoControle(n) : EstiloControle::Xbox);
     definirConfirmarNintendo(temControle && estiloDoControle(n) == EstiloControle::Nintendo);
-    if (temControle && !tinhaControle) mostrarAviso(jogo, L"Controle conectado: " + paraWide(n), 3.0f);
-    else if (!temControle && tinhaControle) mostrarAviso(jogo, L"Controle desconectado", 4.0f);
+    // O controle virtual da tela (toque.js, "Ecos Toque") aparece e some sozinho: sem aviso de conectado.
+    const bool virtualTela = n.rfind("Ecos Toque", 0) == 0;
+    static bool eraVirtual = false;
+    if (temControle && !tinhaControle && !virtualTela) mostrarAviso(jogo, L"Controle conectado: " + paraWide(n), 3.0f);
+    else if (!temControle && tinhaControle && !eraVirtual) mostrarAviso(jogo, L"Controle desconectado", 4.0f);
+    // Apareceu o controle da tela: as dicas passam a mostrar as letras dele (X atacar, A dash), sem esperar um toque.
+    if (temControle && virtualTela && !eraVirtual) jogo.entrada.ultimoUsado = Dispositivo::Gamepad;
+    eraVirtual = temControle && virtualTela;
     if (!js_liberado()) travado = true;
     else if (travado && !algoSegurado(jogo)) travado = false;
     if (travado) focada = false;
@@ -279,6 +288,12 @@ void quadro() {
         jogo.rodando = true;
         jogo.salaAtual.partida.pedidoSair = false;   // "Sair do jogo" (pausa): volta ao menu inicial
         if (cenaDoTopo(jogo) != IdCena::Menu) trocarCenaBase(jogo, IdCena::Menu);
+    }
+    static int cenaAvisada = -1;   // avisa o JavaScript só quando muda
+    const int emJogo = cenaDoTopo(jogo) == IdCena::Sala ? 1 : 0;
+    if (emJogo != cenaAvisada) {
+        js_cena(emJogo);
+        cenaAvisada = emJogo;
     }
     desenharCenas(jogo, web->canvas);
     registrarQuadro(jogo.medidor, static_cast<float>(emscripten_get_now() / 1000.0 - agora) * 1000.0f);

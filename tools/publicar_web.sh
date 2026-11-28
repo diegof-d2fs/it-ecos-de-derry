@@ -213,6 +213,7 @@ DIST="web/dist"
 if [ "$MODO" = "publicar" ]; then
     rm -rf "$DIST" && mkdir -p "$DIST/assets/musics"
     cp build-web/index.html build-web/index.js build-web/index.wasm build-web/index.data build-web/auth.js build-web/menu.jpg "$DIST/"
+    cp build-web/toque.js "$DIST/" && mkdir -p "$DIST/vendor" && cp build-web/vendor/* "$DIST/vendor/"
     cp web/config.local.json "$DIST/config.json"
     cp assets/musics/*.mp3 "$DIST/assets/musics/"
     # O <script src=index.js> é gerado pelo Emscripten: ganha a versão aqui (o resto já vem da shell.html).
@@ -295,6 +296,9 @@ mudar s3 cp "$DIST/index.js" "$P/index.js" --content-type "text/javascript" --ca
 mudar s3 cp "$DIST/index.wasm" "$P/index.wasm" --content-type "application/wasm" --cache-control "max-age=86400" --only-show-errors
 mudar s3 cp "$DIST/index.data" "$P/index.data" --content-type "application/octet-stream" --cache-control "max-age=86400" --only-show-errors
 mudar s3 cp "$DIST/auth.js" "$P/auth.js" --content-type "text/javascript" --cache-control "max-age=86400" --only-show-errors
+mudar s3 cp "$DIST/toque.js" "$P/toque.js" --content-type "text/javascript" --cache-control "max-age=86400" --only-show-errors
+mudar s3 cp "$DIST/vendor/nipplejs.js" "$P/vendor/nipplejs.js" --content-type "text/javascript" --cache-control "max-age=86400" --only-show-errors
+mudar s3 cp "$DIST/vendor/LICENSE-nipplejs.txt" "$P/vendor/LICENSE-nipplejs.txt" --content-type "text/plain; charset=utf-8" --cache-control "max-age=86400" --only-show-errors
 mudar s3 cp "$DIST/menu.jpg" "$P/menu.jpg" --content-type "image/jpeg" --cache-control "max-age=86400" --only-show-errors
 mudar s3 cp "$DIST/config.json" "$P/config.json" --content-type "application/json" --cache-control "no-cache" --only-show-errors
 mudar s3 sync "$DIST/assets/musics" "$P/assets/musics" --content-type "audio/mpeg" --cache-control "max-age=86400" --only-show-errors

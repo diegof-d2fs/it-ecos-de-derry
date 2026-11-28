@@ -1,0 +1,253 @@
+// Controle virtual na tela (celular e tablet) e tela cheia. Só web: o .exe não tem nada disto.
+// Plano: docs/PLANO-proxima-versao.md, Parte A (seções 4 a 8), aprovado pelo Diego em 28/11/2026.
+//
+// Como funciona: o jogo (C++) já lê controles pela Gamepad API (navigator.getGamepads). Este módulo cria um
+// controle VIRTUAL no formato "standard" do Xbox e embrulha o navigator.getGamepads para incluí-lo quando estiver
+// visível. Nenhuma lógica de jogo muda: o jogo vê um controle Xbox, e as dicas na tela ("X atacar", "A dash")
+// batem com as letras dos botões virtuais.
+//
+// O analógico é o nipplejs v1.0.4 (web/vendor, MIT): modo "dynamic", nasce onde o dedo encosta na metade
+// esquerda da tela. Os botões são nossos (Pointer Events, multitoque, dedo que escorrega troca de botão).
+//
+// Quando aparece (seção 5 do plano): tela de toque (pointer: coarse) + sem controle físico + jogo em andamento
+// (o C++ avisa por window.ecosCena) + nenhum painel HTML aberto (window.ecosJogando) + não escondido à mão +
+// nenhuma tecla física apertada desde o último toque.
+(() => {
+  'use strict';
+  const toque = matchMedia('(pointer: coarse)');
+  const original = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : () => [];
+
+  // ---------- o controle virtual ("standard": 17 botões, 4 eixos) ----------
+  const botoes = Array.from({length: 17}, () => ({pressed: false, touched: false, value: 0}));
+  const virtual = {
+    id: 'Ecos Toque (Xbox)', index: 0, connected: true, mapping: 'standard', timestamp: 0,
+    axes: [0, 0, 0, 0], buttons: botoes, vibrationActuator: null,
+  };
+  const segurando = new Map();   // índice do botão → quantos dedos o seguram (Ficha = 6 + 12 juntos)
+  function apertar(indices, sim) {
+    for (const i of indices) {
+      const n = Math.max(0, (segurando.get(i) || 0) + (sim ? 1 : -1));
+      segurando.set(i, n);
+      botoes[i] = {pressed: n > 0, touched: n > 0, value: n > 0 ? 1 : 0};
+    }
+    virtual.timestamp = performance.now();
+  }
+  function soltarTudo() {
+    segurando.clear();
+    for (let i = 0; i < botoes.length; i++) botoes[i] = {pressed: false, touched: false, value: 0};
+    virtual.axes = [0, 0, 0, 0];
+    virtual.timestamp = performance.now();
+    for (const el of document.querySelectorAll('.tbtn.apertado')) el.classList.remove('apertado');
+    dedos.clear();
+  }
+
+  const fisicos = () => [...(original() || [])].filter(g => g && g.connected && !/^Ecos Toque/.test(g.id || ''));
+  let ativo = false;
+  navigator.getGamepads = () => {
+    const lista = [...(original() || [])];
+    if (!ativo) return lista;
+    virtual.index = lista.length;
+    return [...lista, virtual];
+  };
+
+  // ---------- regras de aparecer e sumir ----------
+  let escondidoAMao = localStorage.getItem('ecosToqueEscondido') === '1';
+  let tecladoFisico = false;   // apertou tecla de verdade: esconde até o próximo toque
+  let raiz = null;
+  function deveMostrar() {
+    return toque.matches && window.ecosCena === 'jogo' && !!window.ecosJogando && fisicos().length === 0 &&
+      !escondidoAMao && !tecladoFisico;
+  }
+  function atualizar() {
+    if (!raiz) return;
+    const mostrar = deveMostrar();
+    if (mostrar !== ativo) {
+      ativo = mostrar;
+      if (!ativo) soltarTudo();
+    }
+    raiz.hidden = !mostrar;
+    // O botão de mostrar de novo: em jogo, no toque, sem controle físico, quando a pessoa escondeu.
+    const reabrir = document.getElementById('toque-mostrar');
+    if (reabrir) reabrir.hidden = !(toque.matches && window.ecosCena === 'jogo' && !!window.ecosJogando &&
+      fisicos().length === 0 && escondidoAMao);
+  }
+
+  // ---------- layout (seções 6 e 7) ----------
+  // [nome, rótulo grande, ação pequena, índices "standard", classe de posição]
+  const BOTOES = [
+    ['a', 'A', 'Dash', [0], 'face'], ['b', 'B', 'Clarão', [1], 'face'], ['x', 'X', 'Atacar', [2], 'face'],
+    ['y', 'Y', 'Especial', [3], 'face'], ['lb', 'LB', 'Kit', [4], 'ombro'], ['rb', 'RB', 'Usar', [5], 'ombro'],
+    ['pausa', '≡', 'Pausa', [9], 'topo'], ['mapa', 'Mapa', '', [6], 'topo'], ['ficha', 'Ficha', '', [6, 12], 'topo'],
+    ['itens', 'Itens', '', [8], 'topo'],
+  ];
+  const dedos = new Map();   // pointerId → elemento do botão
+  function vibrar() { try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {} }
+  function pressionarEl(el, sim) {
+    if (!el) return;
+    el.classList.toggle('apertado', sim);
+    apertar(JSON.parse(el.dataset.indices), sim);
+    if (sim) vibrar();
+  }
+  const botaoEm = (x, y) => document.elementFromPoint(x, y)?.closest?.('.tbtn') || null;
+
+  function montar() {
+    raiz = document.createElement('div');
+    raiz.id = 'toque';
+    raiz.hidden = true;
+    raiz.innerHTML = '<div id="toque-zona"></div>' +
+      BOTOES.map(([n, rot, acao, idx, pos]) =>
+        `<button type="button" class="tbtn ${pos} tb-${n}" data-indices="${JSON.stringify(idx)}" aria-label="${acao || rot}">` +
+        `<b>${rot}</b>${acao ? `<small>${acao}</small>` : ''}</button>`).join('') +
+      '<button type="button" id="toque-esconder" aria-label="Esconder o controle da tela">×</button>';
+    document.body.appendChild(raiz);
+    const reabrir = document.createElement('button');
+    reabrir.type = 'button';
+    reabrir.id = 'toque-mostrar';
+    reabrir.hidden = true;
+    reabrir.textContent = '🎮';
+    reabrir.setAttribute('aria-label', 'Mostrar o controle na tela');
+    document.body.appendChild(reabrir);
+
+    // Botões: multitoque; o dedo que escorrega de um botão para outro solta o primeiro e aperta o segundo.
+    raiz.addEventListener('pointerdown', (e) => {
+      const el = e.target.closest('.tbtn');
+      if (!el) return;
+      e.preventDefault();
+      try { raiz.setPointerCapture(e.pointerId); } catch (_) {}
+      dedos.set(e.pointerId, el);
+      pressionarEl(el, true);
+    });
+    raiz.addEventListener('pointermove', (e) => {
+      if (!dedos.has(e.pointerId)) return;
+      const agora = botaoEm(e.clientX, e.clientY), antes = dedos.get(e.pointerId);
+      if (agora === antes) return;
+      pressionarEl(antes, false);
+      dedos.set(e.pointerId, agora);
+      pressionarEl(agora, true);
+    });
+    const soltar = (e) => {
+      if (!dedos.has(e.pointerId)) return;
+      pressionarEl(dedos.get(e.pointerId), false);
+      dedos.delete(e.pointerId);
+    };
+    raiz.addEventListener('pointerup', soltar);
+    raiz.addEventListener('pointercancel', soltar);
+    raiz.addEventListener('lostpointercapture', soltar);
+    raiz.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    document.getElementById('toque-esconder').addEventListener('click', () => {
+      escondidoAMao = true;
+      localStorage.setItem('ecosToqueEscondido', '1');
+      atualizar();
+    });
+    reabrir.addEventListener('click', () => {
+      escondidoAMao = false;
+      localStorage.removeItem('ecosToqueEscondido');
+      atualizar();
+    });
+
+    // Analógico: nipplejs dinâmico na metade esquerda.
+    if (window.nipplejs) {
+      const lado = () => Math.round(Math.max(90, Math.min(150, Math.min(innerWidth, innerHeight) * 0.3)));
+      const manager = window.nipplejs.create({
+        zone: document.getElementById('toque-zona'), mode: 'dynamic', color: '#e7bc75', size: lado(),
+        restOpacity: 0.5, fadeTime: 150, multitouch: false, maxNumberOfJoysticks: 1,
+      });
+      manager.on('move', (evt) => {
+        const v = evt.data && evt.data.vector;
+        if (!v) return;
+        virtual.axes = [Math.max(-1, Math.min(1, v.x)), Math.max(-1, Math.min(1, -v.y)), 0, 0];   // Y da Gamepad API: para baixo
+        virtual.timestamp = performance.now();
+      });
+      manager.on('end', () => { virtual.axes = [0, 0, 0, 0]; virtual.timestamp = performance.now(); });
+    }
+  }
+
+  // ---------- tela cheia (seção 8): tentar em todo toque, nunca dar erro ----------
+  let saidas = [];          // instantes em que a pessoa saiu da tela cheia
+  let nossoPedido = false;  // a tela cheia foi pedida por nós (sair dela depois é da pessoa)
+  const emTelaCheia = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const insistir = () => saidas.filter(t => performance.now() - t < 60000).length < 2;
+  function pedirTelaCheia() {
+    if (!toque.matches || emTelaCheia()) return;
+    const el = document.documentElement;
+    const pedir = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!pedir) return;
+    try {
+      nossoPedido = true;
+      const r = pedir.call(el, {navigationUI: 'hide'});
+      const travar = () => {
+        try {
+          const o = screen.orientation;
+          if (o && o.lock) o.lock('landscape').catch(() => {});
+        } catch (_) {}
+      };
+      if (r && r.then) r.then(travar).catch(() => {}); else travar();
+    } catch (_) {}
+  }
+  function aoMudarTelaCheia() {
+    const botao = document.getElementById('tela-cheia-botao');
+    if (!emTelaCheia() && nossoPedido) {
+      nossoPedido = false;
+      saidas.push(performance.now());
+    }
+    if (botao) botao.hidden = !(toque.matches && !emTelaCheia() && !insistir());
+  }
+  document.addEventListener('fullscreenchange', aoMudarTelaCheia);
+  document.addEventListener('webkitfullscreenchange', aoMudarTelaCheia);
+
+  // ---------- eventos gerais ----------
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+      tecladoFisico = false;
+      if (insistir()) pedirTelaCheia();
+    }
+  }, {capture: true, passive: true});
+  window.addEventListener('keydown', (e) => {
+    if (!e.isTrusted || !toque.matches) return;
+    tecladoFisico = true;   // tablet com teclado: some até o próximo toque
+  }, true);
+  window.addEventListener('blur', soltarTudo);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) soltarTudo(); });
+  window.addEventListener('gamepadconnected', atualizar);
+  window.addEventListener('gamepaddisconnected', atualizar);
+  // Sem gestos do navegador por cima do jogo (zoom de pinça no Safari, menu ao segurar).
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+  // A área do jogo dentro da tela (o canvas é 16:9 com faixas pretas no iPad e em telas 4:3): a fileira de cima
+  // (Pausa, Mapa, Ficha, Itens) fica logo abaixo do HUD do canto, e não em cima dele.
+  function medir() {
+    if (!raiz) return;
+    const vv = window.visualViewport, w = vv ? vv.width : innerWidth, h = vv ? vv.height : innerHeight;
+    const alturaJogo = Math.min(h, w * 9 / 16);
+    raiz.style.setProperty('--jt', `${Math.round((h - alturaJogo) / 2)}px`);
+    raiz.style.setProperty('--jh', `${Math.round(alturaJogo)}px`);
+  }
+  function iniciar() {
+    montar();
+    medir();
+    addEventListener('resize', medir);
+    addEventListener('orientationchange', () => setTimeout(medir, 300));
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', medir);
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.id = 'tela-cheia-botao';
+    botao.hidden = true;
+    botao.textContent = '⛶';
+    botao.setAttribute('aria-label', 'Tela cheia');
+    botao.addEventListener('click', () => { saidas = []; pedirTelaCheia(); });
+    document.body.appendChild(botao);
+    setInterval(atualizar, 150);   // painéis, cena e controles físicos mudam sem evento confiável
+    atualizar();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+  else iniciar();
+
+  // Para os testes (tools/qa) e para depurar no celular.
+  window.ecosToque = {
+    estado: () => ({ativo, visivel: raiz ? !raiz.hidden : false, eixos: [...virtual.axes],
+      apertados: botoes.map((b, i) => b.pressed ? i : -1).filter(i => i >= 0), escondidoAMao, tecladoFisico,
+      fisicos: fisicos().length, cena: window.ecosCena || '', saidasTelaCheia: saidas.length}),
+    soltarTudo,
+  };
+})();

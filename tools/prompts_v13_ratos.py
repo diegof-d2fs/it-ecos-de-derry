@@ -145,8 +145,7 @@ EFEITOS = [
      "alto do salto, as patas abertas e os dentes à mostra. A base da lama sempre na mesma linha.",
      ["rato_lodo_8dir", "rato"]),
     ("fx_evolucao", "Efeito da evolução dos ratos", "384 × 48 px; 8 colunas × 1 linha; frame 48 × 48",
-     "Efeito de magia sombria em 8 quadros, pedido em GRADE 4 colunas × 2 linhas (o jogo lê da esquerda para a "
-     "direita, de cima para baixo), cada célula 48 × 48: as LUZES MORTAS, uma luz alaranjada-amarelada fria, girando "
+     "Efeito de magia sombria em 8 quadros numa GRADE de 4 colunas × 2 linhas, cada célula 48 × 48: as LUZES MORTAS, uma luz alaranjada-amarelada fria, girando "
      "em volta de um ponto vazio no centro (onde fica o rato). Quadros 1 a 3: três pontos de luz alaranjada surgindo "
      "e começando a girar em círculo; 4 a 6: os pontos viram um anel giratório cada vez mais forte com faíscas; 7: um "
      "clarão branco-amarelado tomando a célula; 8: o clarão se desfazendo em poucas faíscas. Sem nenhuma figura dentro.",
@@ -171,7 +170,9 @@ EFEITOS = [
     ("fx_sangue_poca", "Poças de sangue do Rato do ralo", "128 × 32 px; 4 colunas × 2 linhas; frame 32 × 16",
      "Poças de sangue no chão vistas de cima, achatadas, 4 colunas × 2 linhas, cada célula 32 × 16. Linha 1: 4 poças "
      "DIFERENTES de sangue vermelho-escuro brilhante, com algumas gotas em volta e um fio de cabelo preto em uma delas. "
-     "Linha 2: a mesma poça da coluna 1 SECANDO e sumindo em 4 quadros (cada vez menor, mais escura e mais transparente).",
+     "Linha 2: a mesma poça da coluna 1 SECANDO em 4 quadros: cada vez MENOR e mais ESCURA (vermelho quase preto), "
+     "até sobrar uma mancha pequena no quadro 4. SEM névoa, fumaça, brilho ou halo branco em volta (a 1ª versão, de "
+     "28/11, saiu com uma névoa branca no último quadro); o fundo em volta continua 100% transparente.",
      ["fx_agua", "fx_piso"]),
     ("fx_brasa_aviso", "Brilho de aviso do Rato em brasa", "192 × 24 px; 4 colunas × 1 linha; frame 48 × 24",
      "Brilho no CHÃO visto de cima, achatado, 4 quadros em UMA linha, cada 48 × 24: um círculo achatado de luz "
@@ -179,8 +180,7 @@ EFEITOS = [
      "(no 4, quase branco no centro). É o aviso de que vai explodir. Sem fogo alto, só o chão aceso.",
      ["fx_piso", "fx_fogo"]),
     ("fx_estouro_brasa", "Estouro de brasa", "384 × 64 px; 6 colunas × 1 linha; frame 64 × 64",
-     "Explosão de FAGULHAS e brasa em 6 quadros, pedida em GRADE 3 colunas × 2 linhas (lida da esquerda para a direita, "
-     "de cima para baixo), cada célula 64 × 64: (1) um clarão alaranjado pequeno no centro; (2) a bola de fogo "
+     "Explosão de FAGULHAS e brasa em 6 quadros numa GRADE de 3 colunas × 2 linhas, cada célula 64 × 64: (1) um clarão alaranjado pequeno no centro; (2) a bola de fogo "
      "crescendo; (3) o estouro no tamanho máximo, fagulhas voando para todos os lados; (4) fagulhas se espalhando e "
      "fumaça escura; (5) só brasas caindo e fumaça; (6) as últimas brasinhas sumindo. Centrado na célula.",
      ["fx_fogo", "fx_estouro"]),
@@ -191,6 +191,20 @@ EFEITOS = [
      "as ondas são irregulares, como pixel art de efeito.",
      ["fx_nuvem", "fx_agua"]),
 ]
+
+
+# Folhas de uma linha longa: o gerador recusa 8:1 e 6:1. O PROMPT pede só a grade do master (sem citar a final,
+# para o Codex não ficar em dúvida: em 28/11 ele parou para perguntar "8 × 1 ou 4 × 2?"); a TABELA mantém a
+# folha final, que o tools/export_final.py lê (com MASTER_GRID remontando a linha).
+MASTER_GRID = {"fx_evolucao": (4, 2, 48, 48), "fx_estouro_brasa": (3, 2, 64, 64)}
+
+
+def pedido_de_dimensoes(arq, dims):
+    if arq in MASTER_GRID:
+        c, r, fw, fh = MASTER_GRID[arq]
+        return (f"Dimensões desejadas: {c * fw} × {r * fh} px; {c} colunas × {r} linhas; frame {fw} × {fh} "
+                f"({c * r} quadros, lidos da esquerda para a direita e de cima para baixo).")
+    return f"Dimensões finais desejadas: {dims}."
 
 
 def montar():
@@ -257,7 +271,7 @@ def main():
             f"**Dimensões finais:** {dims}", "",
             f"**Referências para anexar:** {', '.join(r + '.png' for r in refs)}", "",
             "**Prompt completo para copiar:**", "",
-            "```text", f"Entregue uma única imagem PNG. Dimensões finais desejadas: {dims}. " + texto, "```", "",
+            "```text", f"Entregue uma única imagem PNG. {pedido_de_dimensoes(arq, dims)} " + texto, "```", "",
         ]
     SAIDA.write_text("\n".join(linhas), encoding="utf-8")
     print(f"{SAIDA.relative_to(ROOT)}: {len(assets)} prompts")
