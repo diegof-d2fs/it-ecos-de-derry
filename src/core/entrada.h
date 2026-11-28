@@ -15,7 +15,17 @@ enum class Comando : std::uint8_t {
 };
 constexpr int TOTAL_COMANDOS = static_cast<int>(Comando::Total);
 
-enum class Dispositivo : std::uint8_t { Teclado, Gamepad };
+// Toque (28/11, só a web o envia): o dedo na tela. Os textos de botão se adaptam a ele como ao teclado e ao controle.
+enum class Dispositivo : std::uint8_t { Teclado, Gamepad, Toque };
+
+// O dedo na tela, em coordenadas LÓGICAS (640 × 360). Bordas como as dos comandos: valem um passo lógico.
+struct ToqueTela {
+    bool segurando = false;   // o dedo está na tela
+    bool comecou = false;     // encostou neste passo
+    bool soltou = false;      // soltou neste passo (a escolha acontece aqui)
+    Vec2 pos;                 // onde está (ou onde soltou)
+    Vec2 inicio;              // onde encostou
+};
 
 struct EstadoEntrada {
     std::array<bool, TOTAL_COMANDOS> segurando{};
@@ -24,6 +34,7 @@ struct EstadoEntrada {
     Vec2 eixo;                                       // movimento -1..1, já normalizado
     Dispositivo ultimoUsado = Dispositivo::Teclado;
     bool gamepadConectado = false;
+    ToqueTela toque;
 };
 
 inline bool segurando(const EstadoEntrada& e, Comando c) { return e.segurando[static_cast<int>(c)]; }

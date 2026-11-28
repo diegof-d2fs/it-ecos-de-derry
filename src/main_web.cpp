@@ -83,11 +83,13 @@ EM_JS(int, js_liberado, (), { return window.ecosJogando ? 1 : 0; });
 // atributo para distribuir (a Ficha só abre assim; o botão Ficha da tela só aparece nessa hora).
 // modo: o que o controle da tela mostra (Diego, 28/11: "nos menus, só o analógico e os botões possíveis naquela tela").
 // 0 jogo (todos), 1 menu (A Confirmar, B Voltar), 2 memory card (também RB Apagar), 3 história (A Avançar, B Pular).
-EM_JS(void, js_cena, (int emJogo, int fichaPendente, int topo, int modo), {
+EM_JS(void, js_cena, (int emJogo, int fichaPendente, int topo, int modo, int telaMenu), {
+    window.ecosTelaMenu = ["principal", "confirmar", "dificuldade", "comojogar", "itens", "pontuacao", "controles", "opcoes",
+                           "recordes", "creditos"][telaMenu] || "";
     window.ecosCena = emJogo ? "jogo" : "menu";
     window.ecosFichaPendente = !!fichaPendente;
     window.ecosCenaTopo = ["vitrine", "teste", "sala", "menu", "historia", "cartao"][topo] || "";
-    window.ecosModo = ["jogo", "menu", "cartao", "historia"][modo] || "jogo";
+    window.ecosModo = ["jogo", "menu", "cartao", "historia", "toque"][modo] || "jogo";
 });
 
 
@@ -120,6 +122,37 @@ EM_BOOL tecla(int tipo, const EmscriptenKeyboardEvent* e, void*) {
     if (it == TABELA.end()) return EM_FALSE;
     for (Comando c : it->second) teclas[static_cast<int>(c)] = tipo == EMSCRIPTEN_EVENT_KEYDOWN;
     return EM_TRUE;   // o jogo usa a tecla: o navegador não rola a página nem muda de campo
+}
+
+// ---------- toque no canvas (menus por toque, 28/11): o web/toque.js chama ecos_toque com coordenadas LÓGICAS ----------
+// tipo: 0 encostou, 1 moveu, 2 soltou, 3 cancelado (notificação, saiu da tela). Só chega com o controle da tela
+// escondido, isto é, numa tela que aceita toque.
+struct EventoToque {
+    int tipo;
+    float x, y;
+};
+std::vector<EventoToque> toquesRecebidos;
+extern "C" EMSCRIPTEN_KEEPALIVE void ecos_toque(int tipo, float x, float y) { toquesRecebidos.push_back({tipo, x, y}); }
+
+void lerToques(Jogo& jogo, bool aceitar) {
+    ToqueTela& t = jogo.entrada.toque;
+    for (const EventoToque& ev : toquesRecebidos) {
+        if (!aceitar) continue;
+        const Vec2 p{ev.x, ev.y};
+        if (ev.tipo == 0) {
+            t.segurando = t.comecou = true;
+            t.inicio = t.pos = p;
+            jogo.entrada.ultimoUsado = Dispositivo::Toque;
+        } else if (t.segurando) {
+            t.pos = p;
+            if (ev.tipo >= 2) {
+                t.segurando = false;
+                t.soltou = ev.tipo == 2;   // cancelado não escolhe nada
+            }
+        }
+    }
+    if (!aceitar) t.segurando = false;
+    toquesRecebidos.clear();
 }
 
 // ---------- controle (Gamepad API, mapeamento "standard": por POSIÇÃO, como a SDL) ----------
@@ -246,6 +279,9 @@ void lerEntrada(Jogo& jogo, bool focada) {
     if (!js_liberado()) travado = true;
     else if (travado && !algoSegurado(jogo)) travado = false;
     if (travado) focada = false;
+    jogo.telaDeToque = js_toque() != 0;
+    jogo.controleFisico = temControle && !virtualTela;
+    lerToques(jogo, focada);
     Vec2 analogico;
     if (focada) {
         bool alguma = false;
@@ -304,11 +340,15 @@ void quadro() {
     const IdCena idTopo = cenaDoTopo(jogo);
     const int topo = static_cast<int>(idTopo);
     const EstadoPartida& pt = jogo.salaAtual.partida;
-    const int modo = idTopo == IdCena::Historia ? 3 : idTopo == IdCena::Cartao ? 2
+    // 4 = a tela do topo aceita toque (registrou zonas no último desenho): o controle da tela some nela (Diego, 28/11:
+    // "pode sumir em qualquer menu, desde que os botões aceitem o dedo").
+    const int modo = !jogo.zonasToque.empty() ? 4
+                   : idTopo == IdCena::Historia ? 3 : idTopo == IdCena::Cartao ? 2
                    : (pt.pendencia != Pendencia::Nenhuma || pt.terminou) ? 1 : 0;
-    const int chave = ((topo * 4 + modo) * 2 + emJogo) * 2 + ficha;
+    const int telaMenu = static_cast<int>(jogo.menu.tela);
+    const int chave = (((telaMenu * 8 + topo) * 8 + modo) * 2 + emJogo) * 2 + ficha;
     if (chave != cenaAvisada) {
-        js_cena(emJogo, ficha, topo, modo);
+        js_cena(emJogo, ficha, topo, modo, telaMenu);
         cenaAvisada = chave;
     }
     desenharCenas(jogo, web->canvas);

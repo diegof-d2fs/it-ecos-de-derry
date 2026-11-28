@@ -1131,24 +1131,30 @@ void desenharMenuAssistir(Canvas& canvas, const Recursos& r, int cursor) {
                               ajuda("{CONFIRMAR} escolher · {VOLTAR} continuar"), rgb(150, 146, 136));
 }
 
-void desenharPausa(Canvas& canvas, const Recursos& r, const EstadoPartida& p) {
+void desenharPausa(const Jogo& jogo, Canvas& canvas, const Recursos& r, const EstadoPartida& p) {
     retanguloAlpha(canvas, 0, 0, LARGURA_LOGICA, ALTURA_LOGICA, rgb(0, 0, 0), 140);
-    const float x = LARGURA_LOGICA / 2.0f - 130, y = 60;   // 6 opções (Salvar jogo, 23/11)
-    painel(canvas, x, y, 260, 226);
+    // Toque (28/11): linhas de 44 px (as de 26 px ficam pequenas para o dedo); o painel cresce para caber.
+    const bool toque = mostrarToque(jogo);
+    const float x = LARGURA_LOGICA / 2.0f - 130, y = toque ? 10.0f : 60.0f;   // 6 opções (Salvar jogo, 23/11)
+    const float passo = toque ? TOQUE_ALTURA_MINIMA : 26.0f, topoItens = toque ? 46.0f : 52.0f;
+    painel(canvas, x, y, 260, toque ? 340.0f : 226.0f);
     desenharTextoCentralizado(canvas, r.fonteGrande, LARGURA_LOGICA / 2.0f, y + 6, L"Pausado", rgb(255, 228, 150));
+    const int sob = zonaSobDedo(jogo);
     for (int i = 0; i < TOTAL_OPCOES_PAUSA; ++i) {
         std::wstring t = paraWide(nomeOpcaoPausa(static_cast<OpcaoPausa>(i), p.noClube || p.noPrologo));
         if (static_cast<OpcaoPausa>(i) == OpcaoPausa::Ficha && p.bill.progresso.pontosPendentes > 0) {
             t += L" (+" + std::to_wstring(p.bill.progresso.pontosPendentes) + L")";
         }
-        linhaMenu(canvas, r, x + 14, y + 52 + 26.0f * static_cast<float>(i), 232, t,
-                  p.confirmando == OpcaoPausa::Total && p.cursor == i);
+        const float yi = y + topoItens + passo * static_cast<float>(i);
+        linhaMenu(canvas, r, x + 14, toque ? yi + 12 : yi, 232, t,
+                  p.confirmando == OpcaoPausa::Total && (toque ? sob == i : p.cursor == i));
+        if (p.confirmando == OpcaoPausa::Total) registrarZona(jogo, {x + 14, yi, 232, passo}, i);
     }
     const int seg = segundosDeJogo(p.stats);
     wchar_t info[96];
     std::swprintf(info, 96, L"%02d:%02d · %ls · seed %llu", seg / 60, seg % 60, paraWide(nomeDificuldade(p.dificuldade)).c_str(),
                   static_cast<unsigned long long>(p.seed));
-    desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, y + 208, info, rgb(150, 146, 136));
+    desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, toque ? y + 316 : y + 208, info, rgb(150, 146, 136));
     if (p.tempoAvisoMenu > 0.0f && !p.avisoMenu.empty())
         desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, y + 248, paraWide(p.avisoMenu), rgb(255, 200, 160));
     if (p.confirmando != OpcaoPausa::Total) {   // "Tem certeza?"
@@ -1162,9 +1168,12 @@ void desenharPausa(Canvas& canvas, const Recursos& r, const EstadoPartida& p) {
                                   rgb(170, 166, 156));
         linhaMenu(canvas, r, cx + 40, cy + 52, 70, L"Sim", p.cursor == 0);
         linhaMenu(canvas, r, cx + 130, cy + 52, 70, L"Não", p.cursor == 1);
+        registrarZona(jogo, {cx + 16, cy + 44, 104, TOQUE_ALTURA_MINIMA}, ID_TOQUE_SIM);
+        registrarZona(jogo, {cx + 120, cy + 44, 104, TOQUE_ALTURA_MINIMA}, ID_TOQUE_NAO);
     }
-    desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, y + 232,
-                              ajuda("←→ escolher · {CONFIRMAR} confirmar · {VOLTAR} continuar"), rgb(170, 166, 156));
+    if (!toque)
+        desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, y + 232,
+                                  ajuda("←→ escolher · {CONFIRMAR} confirmar · {VOLTAR} continuar"), rgb(170, 166, 156));
 }
 
 // Cor de cada raridade (texto e moldura das cartas): cinza, azul, roxo, dourado.
@@ -2266,9 +2275,23 @@ bool atenderPedidosDoClube(Jogo& jogo) {
     return true;
 }
 
-void atualizarSala(Jogo& jogo, const EstadoEntrada& entrada, float dt) {
+void atualizarSala(Jogo& jogo, const EstadoEntrada& entradaBruta, float dt) {
     EstadoSala& s = jogo.salaAtual;
     EstadoPartida& p = s.partida;
+    // Menus por toque (28/11): o toque vira comando ou item. Na pausa, o item tocado vira cursor + Confirmar e a lógica
+    // da pausa (nas regras) segue igual para teclado, controle e toque.
+    int itemToque = -1;
+    EstadoEntrada entrada = traduzirToque(jogo, entradaBruta, &itemToque);
+    if (itemToque >= 0 && p.pendencia == Pendencia::Pausa) {
+        const int confirmar = static_cast<int>(Comando::Confirmar);
+        if (p.confirmando == OpcaoPausa::Total && itemToque < TOTAL_OPCOES_PAUSA) {
+            p.cursor = itemToque;
+            entrada.pressionou[confirmar] = true;
+        } else if (p.confirmando != OpcaoPausa::Total && (itemToque == ID_TOQUE_SIM || itemToque == ID_TOQUE_NAO)) {
+            p.cursor = itemToque - ID_TOQUE_SIM;
+            entrada.pressionou[confirmar] = true;
+        }
+    }
     if (s.telaCiclo > 0.0f) {   // ilustração na frente; o Clube espera (Confirmar pula depois de 1 s)
         s.telaCiclo -= dt;
         const bool pular = pressionou(entrada, Comando::Confirmar) || pressionou(entrada, Comando::Atacar) ||
@@ -2474,7 +2497,7 @@ void desenharSala(const Jogo& jogo, Canvas& canvas) {
     desenharAvisoPorta(canvas, r, p);
     if (p.pendencia == Pendencia::SubirNivel) desenharTelaNivel(canvas, r, p, jogo.tempoTotal);   // menus repaginados (24/11)
     if (jogo.pilotoAtivo) desenharPiloto(canvas, r, s.piloto, jogo.mostrarMedidor, camX, camY, (chefeNaSala(p) || p.festaAtiva) ? 66.0f : 38.0f);
-    if (p.pendencia == Pendencia::Pausa) desenharPausa(canvas, r, p);
+    if (p.pendencia == Pendencia::Pausa) desenharPausa(jogo, canvas, r, p);
     if (s.menuAssistir) desenharMenuAssistir(canvas, r, s.cursorAssistir);
     if (p.pendencia == Pendencia::Inventario) desenharTelaInventario(canvas, r, p, jogo.tempoTotal);
     desenharDialogo(canvas, r, p, jogo.entrada.ultimoUsado == Dispositivo::Gamepad, jogo.tempoTotal);

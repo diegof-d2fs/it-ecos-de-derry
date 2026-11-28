@@ -81,9 +81,21 @@ void abrirCartao(Jogo& jogo, bool salvar) {
 
 void entrarCartao(Jogo& jogo) { recarregarLista(jogo); }
 
-void atualizarCartao(Jogo& jogo, const EstadoEntrada& e, float dt) {
+void atualizarCartao(Jogo& jogo, const EstadoEntrada& entrada, float dt) {
     EstadoCartao& c = jogo.cartao;
     if (c.tempoMensagem > 0.0f) c.tempoMensagem -= dt;
+    // Toque (28/11; o Diego ficou preso aqui no celular): tocar num bloco o escolhe e mostra os detalhes; tocar de novo
+    // no mesmo bloco faz a ação (com o "Tem certeza?" de sempre). Sim e Não, ‹ Voltar e Apagar também por toque.
+    int item = -1;
+    EstadoEntrada e = traduzirToque(jogo, entrada, &item);
+    const int confirmar = static_cast<int>(Comando::Confirmar);
+    if (c.confirmando != AcaoCartao::Nenhuma && (item == ID_TOQUE_SIM || item == ID_TOQUE_NAO)) {
+        c.simNao = item - ID_TOQUE_SIM;
+        e.pressionou[confirmar] = true;
+    } else if (c.confirmando == AcaoCartao::Nenhuma && item >= 0 && item < TOTAL_BLOCOS) {
+        if (item == c.cursor) e.pressionou[confirmar] = true;
+        else c.cursor = item;
+    }
     const bool confirmou = pressionou(e, Comando::Confirmar) || pressionou(e, Comando::Atacar);
     if (c.confirmando != AcaoCartao::Nenhuma) {   // "Tem certeza?": Sim/Não lado a lado (← → ou ↑ ↓)
         if (pressionou(e, Comando::Esquerda) || pressionou(e, Comando::Direita) || pressionou(e, Comando::Cima) ||
@@ -150,6 +162,7 @@ void desenharCartao(const Jogo& jogo, Canvas& canvas) {
         const ResumoBloco& b = c.blocos[static_cast<std::size_t>(i)];
         const float x = X0 + static_cast<float>(i % COLUNAS) * (L + ESP), y = Y0 + static_cast<float>(i / COLUNAS) * (A + ESP);
         const bool sel = i == c.cursor;
+        registrarZona(jogo, {x, y, L, A}, i);
         retanguloCheio(canvas, x, y, L, A, b.ocupado ? COR_BLOCO : COR_BLOCO_LIVRE);
         contornoRetangulo(canvas, x, y, L, A, sel ? COR_UI_DESTAQUE : rgb(70, 86, 140));
         if (sel) contornoRetangulo(canvas, x - 2, y - 2, L + 4, A + 4, COR_UI_DESTAQUE);
@@ -209,10 +222,20 @@ void desenharCartao(const Jogo& jogo, Canvas& canvas) {
         desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, cy + 34, detalhe, rgb(170, 166, 156));
         linhaMenu(canvas, r, cx + 50, cy + 60, 70, L"Sim", c.simNao == 0);
         linhaMenu(canvas, r, cx + 160, cy + 60, 70, L"Não", c.simNao == 1);
+        registrarZona(jogo, {cx + 28, cy + 52, 110, TOQUE_ALTURA_MINIMA}, ID_TOQUE_SIM);
+        registrarZona(jogo, {cx + 142, cy + 52, 110, TOQUE_ALTURA_MINIMA}, ID_TOQUE_NAO);
+    }
+    if (mostrarToque(jogo)) {   // sem controle não existe B nem RB: ‹ Voltar e Apagar na tela
+        botaoVoltarDeToque(jogo, canvas);
+        if (c.confirmando == AcaoCartao::Nenhuma && b.ocupado)
+            botaoDeToque(jogo, canvas, {LARGURA_LOGICA - 108, 6, 100, TOQUE_ALTURA_MINIMA}, L"Apagar", ID_TOQUE_APAGAR);
     }
     desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, ALTURA_LOGICA - 16,
-                              c.confirmando != AcaoCartao::Nenhuma ? ajuda("← → Sim ou Não · {CONFIRMAR} confirmar · {VOLTAR} cancelar")
-                              : c.salvar ? ajuda("setas: escolher bloco · {CONFIRMAR} salvar · {INTERAGIR} apagar · {VOLTAR} voltar")
-                                         : ajuda("setas: escolher bloco · {CONFIRMAR} carregar · {INTERAGIR} apagar · {VOLTAR} voltar"),
+                              c.confirmando != AcaoCartao::Nenhuma
+                                  ? ajudaOuToque(jogo, "← → Sim ou Não · {CONFIRMAR} confirmar · {VOLTAR} cancelar", L"Toque em Sim ou Não")
+                              : c.salvar ? ajudaOuToque(jogo, "setas: escolher bloco · {CONFIRMAR} salvar · {INTERAGIR} apagar · {VOLTAR} voltar",
+                                                        L"Toque num bloco para escolher e toque de novo para salvar")
+                                         : ajudaOuToque(jogo, "setas: escolher bloco · {CONFIRMAR} carregar · {INTERAGIR} apagar · {VOLTAR} voltar",
+                                                        L"Toque num bloco para escolher e toque de novo para carregar"),
                               rgb(170, 180, 200));
 }

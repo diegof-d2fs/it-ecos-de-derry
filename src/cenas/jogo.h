@@ -8,6 +8,7 @@
 #include "core/controle.h"
 #include "core/entrada.h"
 #include "core/medidor.h"
+#include "core/toque.h"
 #include "core/tipos.h"
 #include "jogo/partida.h"
 #include "jogo/perfil.h"
@@ -118,6 +119,12 @@ struct AvisoGlobal {
 struct Jogo {
     const Recursos* recursos = nullptr;   // pertence a main.cpp; só leitura nas cenas
     EstadoEntrada entrada;
+    // Menus por toque (28/11, Parte A 1b): as telas registram as zonas tocáveis AO DESENHAR (só a cena do topo); a
+    // lógica da tela lê no passo seguinte. telaDeToque e controleFisico vêm da web; no .exe ficam false e nada muda.
+    mutable std::vector<ZonaToque> zonasToque;
+    mutable int donoDesenho = -1;   // a cena do topo enquanto ela é desenhada (IdCena); −1 nas de baixo
+    bool telaDeToque = false;       // celular ou tablet (pointer: coarse)
+    bool controleFisico = false;    // controle de verdade conectado (o virtual da tela não conta)
     InfoControle controle;                // preenchido pela plataforma a cada quadro
     AvisoGlobal aviso;
     EstadoTesteControle testeControle;

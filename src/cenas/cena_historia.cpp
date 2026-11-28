@@ -212,8 +212,12 @@ void entrarHistoria(Jogo& jogo) {
 
 void atualizarHistoria(Jogo& jogo, const EstadoEntrada& entrada, float dt) {
     TocadorHistoria& t = jogo.historia.tocador;
-    const bool avancar = pressionou(entrada, Comando::Confirmar) || pressionou(entrada, Comando::Atacar);
-    const bool pular = segurando(entrada, Comando::Voltar) || segurando(entrada, Comando::Pausa);
+    // Toque (28/11): tocar em qualquer lugar avança; segurar o botão "Segure para pular" pula (como segurar o B).
+    const int dono = static_cast<int>(IdCena::Historia);
+    const bool tocou = zonaTocada(jogo, entrada) == 0;
+    const bool segurandoBotao = toqueSobre(entrada.toque, jogo.zonasToque, dono) == ID_TOQUE_PULAR;
+    const bool avancar = pressionou(entrada, Comando::Confirmar) || pressionou(entrada, Comando::Atacar) || tocou;
+    const bool pular = segurando(entrada, Comando::Voltar) || segurando(entrada, Comando::Pausa) || segurandoBotao;
     atualizarTocador(t, avancar, pular, dt);
     if (t.terminou) terminar(jogo);
 }
@@ -264,9 +268,14 @@ void desenharHistoria(const Jogo& jogo, Canvas& canvas) {
         const float x = LARGURA_LOGICA - 14.0f - 7.0f * static_cast<float>(static_cast<int>(qs.size()) - 1 - i);
         elipseAlpha(canvas, x, ALTURA_LOGICA - 10, 1.6f, 1.6f, rgb(240, 220, 200), i == t.quadro ? 200 : (i < t.quadro ? 110 : 45));
     }
+    if (mostrarToque(jogo)) {   // toque: a tela inteira avança; o botão de pular por cima (segurar 1 s)
+        registrarZona(jogo, {0, 0, LARGURA_LOGICA, ALTURA_LOGICA}, 0);
+        botaoDeToque(jogo, canvas, {LARGURA_LOGICA - 178, 6, 170, TOQUE_ALTURA_MINIMA}, L"Segure para pular", ID_TOQUE_PULAR);
+    }
     if (dica > 0.0f) {
         desenharTexto(canvas, jogo.recursos->fontePequena, 12, ALTURA_LOGICA - 16,
-                      ajuda("{CONFIRMAR} avançar · segure {VOLTAR} para pular"), esmaecer(rgb(170, 166, 156), dica));
+                      ajudaOuToque(jogo, "{CONFIRMAR} avançar · segure {VOLTAR} para pular", L"Toque na tela para avançar"),
+                      esmaecer(rgb(170, 166, 156), dica));
     }
     if (t.segurandoPular > 0.0f) {
         const float f = std::clamp(t.segurandoPular / HISTORIA_SEGURAR_PULAR, 0.0f, 1.0f);

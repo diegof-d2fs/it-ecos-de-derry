@@ -11,12 +11,15 @@ void calcularBordas(EstadoEntrada& atual, const std::array<bool, TOTAL_COMANDOS>
 void limparBordas(EstadoEntrada& e) {
     e.pressionou.fill(false);
     e.soltou.fill(false);
+    e.toque.comecou = false;
+    e.toque.soltou = false;
 }
 
 void limparEntrada(EstadoEntrada& e) {
     e.segurando.fill(false);
     limparBordas(e);
     e.eixo = {0.0f, 0.0f};
+    e.toque.segurando = false;
 }
 
 Vec2 eixoDosDirecionais(const EstadoEntrada& e) {

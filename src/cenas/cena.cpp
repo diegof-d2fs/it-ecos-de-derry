@@ -82,8 +82,11 @@ void atualizarCenas(Jogo& jogo, float dt) {
 }
 
 void desenharCenas(const Jogo& jogo, Canvas& canvas) {
+    jogo.zonasToque.clear();   // só a cena do topo registra zonas de toque (a pausa por baixo do cartão não rouba o toque)
     for (int i = 0; i < jogo.cenas.quantidade; ++i) {
+        jogo.donoDesenho = i == jogo.cenas.quantidade - 1 ? static_cast<int>(jogo.cenas.itens[i]) : -1;
         definicaoCena(jogo.cenas.itens[i]).desenhar(jogo, canvas);
     }
+    jogo.donoDesenho = -1;
     desenharAviso(jogo, canvas);
 }

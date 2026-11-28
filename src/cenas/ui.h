@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include "core/entrada.h"
+#include "core/tipos.h"
 #include "jogo/dificuldade.h"
 #include "jogo/itens.h"
 #include "jogo/recordes.h"
@@ -35,6 +37,27 @@ void desenharOpcoesDificuldade(Canvas& canvas, const Recursos& r, const TabelaDi
 // de cada desenho, porque as funções de desenho só recebem dados constantes.
 void definirControleNaAjuda(bool controle);
 std::wstring ajuda(const std::string& utf8);
+
+// ---------- menus por toque (28/11, Parte A 1b; só a web envia toques) ----------
+struct Jogo;
+constexpr int ID_TOQUE_VOLTAR = 1000, ID_TOQUE_ESQUERDA = 1001, ID_TOQUE_DIREITA = 1002, ID_TOQUE_APAGAR = 1003,
+              ID_TOQUE_PULAR = 1004, ID_TOQUE_CIMA = 1005, ID_TOQUE_BAIXO = 1006;
+constexpr int ID_TOQUE_SIM = 100, ID_TOQUE_NAO = 101;   // as janelas "Tem certeza?"
+// Celular ou tablet sem controle físico: as telas desenham os botões de toque e os rodapés de toque.
+bool mostrarToque(const Jogo& jogo);
+// Registra uma zona tocável da cena que está sendo desenhada (só vale para a do topo).
+void registrarZona(const Jogo& jogo, Retangulo area, int id);
+// O id escolhido neste passo (o dedo soltou na zona em que encostou), ou −1; e o id sob o dedo (para acender).
+int zonaTocada(const Jogo& jogo, const EstadoEntrada& e);
+int zonaSobDedo(const Jogo& jogo);
+// Traduz o toque em comandos (Voltar, setas, Interagir); um item tocado vira `*item` (o chamador decide o que fazer).
+EstadoEntrada traduzirToque(const Jogo& jogo, const EstadoEntrada& e, int* item);
+// Botão de toque no estilo dos menus (moldura e texto), registrado como zona.
+void botaoDeToque(const Jogo& jogo, Canvas& canvas, Retangulo area, const std::wstring& texto, int id);
+// "‹ Voltar" no canto de cima, só no toque (sem controle não existe o botão B).
+void botaoVoltarDeToque(const Jogo& jogo, Canvas& canvas);
+// O rodapé: o texto de toque no toque, senão o de teclado ou controle.
+std::wstring ajudaOuToque(const Jogo& jogo, const std::string& normal, const wchar_t* toque);
 // Texto em várias linhas ('\n'), a partir de (x, y), com `entrelinha` unidades lógicas.
 void desenharParagrafo(Canvas& canvas, const Fonte& fonte, float x, float y, float entrelinha, const std::wstring& texto,
                        std::uint32_t cor);

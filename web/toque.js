@@ -55,7 +55,8 @@
   let tecladoFisico = false;   // apertou tecla de verdade: esconde até o próximo toque
   let raiz = null;
   function deveMostrar() {
-    return toque.matches && window.ecosCena === 'jogo' && !!window.ecosJogando && fisicos().length === 0 && !tecladoFisico;
+    return toque.matches && window.ecosCena === 'jogo' && !!window.ecosJogando && fisicos().length === 0 && !tecladoFisico &&
+      window.ecosModo !== 'toque';   // a tela aceita o dedo: o controle some (Diego, 28/11)
   }
   function atualizar() {
     if (!raiz) return;
@@ -235,6 +236,32 @@
   document.addEventListener('fullscreenchange', aoMudarTelaCheia);
   document.addEventListener('webkitfullscreenchange', aoMudarTelaCheia);
 
+  // ---------- toque direto no jogo (menus por toque, Parte A 1b) ----------
+  // Com o controle da tela escondido, o dedo no canvas vai para o jogo em coordenadas LÓGICAS (640 × 360): o canvas é
+  // esticado com object-fit: contain, então desconta as faixas pretas. Só toque e caneta (o mouse do PC fica de fora).
+  function paraLogico(e) {
+    const c = document.getElementById('tela');
+    if (!c || !c.width) return null;
+    const r = c.getBoundingClientRect();
+    const escala = Math.min(r.width / c.width, r.height / c.height);
+    const w = c.width * escala, h = c.height * escala;
+    return [(e.clientX - r.left - (r.width - w) / 2) / w * 640, (e.clientY - r.top - (r.height - h) / 2) / h * 360];
+  }
+  function enviarToque(tipo, e) {
+    if (ativo || !(e.pointerType === 'touch' || e.pointerType === 'pen')) return;
+    const p = paraLogico(e);
+    if (!p || !window.Module || !window.Module._ecos_toque) return;
+    window.Module._ecos_toque(tipo, p[0], p[1]);
+  }
+  function ligarCanvas() {
+    const c = document.getElementById('tela');
+    if (!c) return;
+    c.addEventListener('pointerdown', (e) => { try { c.setPointerCapture(e.pointerId); } catch (_) {} enviarToque(0, e); });
+    c.addEventListener('pointermove', (e) => enviarToque(1, e));
+    c.addEventListener('pointerup', (e) => enviarToque(2, e));
+    c.addEventListener('pointercancel', (e) => enviarToque(3, e));
+  }
+
   // ---------- eventos gerais ----------
   window.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch' || e.pointerType === 'pen') {
@@ -264,6 +291,7 @@
   }
   function iniciar() {
     montar();
+    ligarCanvas();
     medir();
     addEventListener('resize', medir);
     addEventListener('orientationchange', () => setTimeout(medir, 300));

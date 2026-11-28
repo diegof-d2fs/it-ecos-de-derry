@@ -2,6 +2,9 @@
 
 #include <cstdio>
 
+#include "cenas/cena.h"
+#include "cenas/jogo.h"
+#include "core/toque.h"
 #include "jogo/dialogo.h"
 #include "render/sprite.h"
 #include "render/texto.h"
@@ -120,4 +123,62 @@ std::vector<std::wstring> quebrarLinhas(Canvas& canvas, const Fonte& fonte, cons
     fecharPalavra();
     if (!atual.empty()) linhas.push_back(atual);
     return linhas;
+}
+
+// ---------- menus por toque (28/11, Parte A 1b) ----------
+bool mostrarToque(const Jogo& jogo) { return jogo.telaDeToque && !jogo.controleFisico; }
+
+void registrarZona(const Jogo& jogo, Retangulo area, int id) {
+    if (jogo.donoDesenho < 0) return;
+    jogo.zonasToque.push_back({area, id, jogo.donoDesenho});
+}
+
+int zonaTocada(const Jogo& jogo, const EstadoEntrada& e) {
+    return toqueEscolheu(e.toque, jogo.zonasToque, static_cast<int>(cenaDoTopo(jogo)));
+}
+
+int zonaSobDedo(const Jogo& jogo) { return toqueSobre(jogo.entrada.toque, jogo.zonasToque, static_cast<int>(cenaDoTopo(jogo))); }
+
+EstadoEntrada traduzirToque(const Jogo& jogo, const EstadoEntrada& e, int* item) {
+    EstadoEntrada t = e;
+    if (item) *item = -1;
+    const int id = zonaTocada(jogo, e);
+    auto marcar = [&](Comando c) { t.pressionou[static_cast<int>(c)] = true; };
+    switch (id) {
+        case -1: break;
+        case ID_TOQUE_VOLTAR: marcar(Comando::Voltar); break;
+        case ID_TOQUE_ESQUERDA: marcar(Comando::Esquerda); break;
+        case ID_TOQUE_DIREITA: marcar(Comando::Direita); break;
+        case ID_TOQUE_CIMA: marcar(Comando::Cima); break;
+        case ID_TOQUE_BAIXO: marcar(Comando::Baixo); break;
+        case ID_TOQUE_APAGAR: marcar(Comando::Interagir); break;
+        default:
+            if (item) *item = id;
+            break;
+    }
+    if (id < 0) {   // deslizar para o lado também troca de página
+        const int lado = toqueDeslizou(e.toque);
+        if (lado < 0) marcar(Comando::Esquerda);
+        if (lado > 0) marcar(Comando::Direita);
+    }
+    return t;
+}
+
+void botaoDeToque(const Jogo& jogo, Canvas& canvas, Retangulo a, const std::wstring& texto, int id) {
+    const Recursos& r = *jogo.recursos;
+    const bool aceso = zonaSobDedo(jogo) == id;
+    painel(canvas, a.x, a.y, a.w, a.h);
+    if (aceso) retanguloAlpha(canvas, a.x + 2, a.y + 2, a.w - 4, a.h - 4, rgb(120, 30, 38), 150);
+    desenharTextoCentralizado(canvas, r.fonteMedia, a.x + a.w / 2.0f, a.y + a.h / 2.0f - 8, texto,
+                              aceso ? COR_UI_DESTAQUE : rgb(238, 230, 214));
+    registrarZona(jogo, a, id);
+}
+
+void botaoVoltarDeToque(const Jogo& jogo, Canvas& canvas) {
+    if (!mostrarToque(jogo)) return;
+    botaoDeToque(jogo, canvas, {8, 6, 100, TOQUE_ALTURA_MINIMA}, L"‹ Voltar", ID_TOQUE_VOLTAR);
+}
+
+std::wstring ajudaOuToque(const Jogo& jogo, const std::string& normal, const wchar_t* toque) {
+    return mostrarToque(jogo) ? std::wstring(toque) : ajuda(normal);
 }

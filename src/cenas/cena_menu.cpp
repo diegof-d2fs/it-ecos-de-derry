@@ -342,8 +342,11 @@ void fundo(const Jogo& jogo, Canvas& canvas, std::uint8_t escurecer) {
     retanguloAlpha(canvas, 0, 0, LARGURA_LOGICA, ALTURA_LOGICA, rgb(4, 6, 12), escurecer);
 }
 
+// No toque, o rodapé de cada tela vira a dica de toque dela (definida no desenharMenu), sem tecla nem botão.
+const wchar_t* rodapeDeToque = nullptr;
 void rodape(Canvas& canvas, const Recursos& r, const std::wstring& texto) {
-    desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, ALTURA_LOGICA - 18, texto, rgb(190, 184, 170));
+    desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, ALTURA_LOGICA - 18,
+                              rodapeDeToque ? std::wstring(rodapeDeToque) : texto, rgb(190, 184, 170));
 }
 
 void tituloTela(Canvas& canvas, const Recursos& r, const std::wstring& t) {
@@ -440,8 +443,26 @@ void desenharPrincipal(const Jogo& jogo, Canvas& canvas) {
     vinheta(canvas);
     logo(canvas, r, 42, 18);
     filete(canvas, 42, 84, 250);
-    // Os três primeiros (jogar) maiores; o resto (ver e ajustar) menor; Sair separado no fim.
     const std::vector<ItemPrincipal> itens = itensPrincipais(jogo);
+    if (mostrarToque(jogo)) {   // toque (28/11): grade de botões grandes; as linhas da lista teriam 17 px, menos que um dedo
+        const std::vector<Retangulo> grade = gradeDeBotoes(static_cast<int>(itens.size()), 3, {24, 96, 592, 232}, 8);
+        const int sob = zonaSobDedo(jogo);
+        for (int i = 0; i < static_cast<int>(itens.size()); ++i) {
+            const Retangulo& b = grade[static_cast<std::size_t>(i)];
+            const bool sel = sob == i;
+            placaDeLinha(canvas, r, b.x, b.y, b.w, b.h, sel);
+            // Os três primeiros na fonte grande, se couberem na placa ("Assistir o computador jogar" não cabe).
+            const wchar_t* texto = itens[static_cast<std::size_t>(i)].texto;
+            const bool grande = i < 3 && larguraTexto(canvas, f.item, texto) <= b.w - 24.0f;
+            desenharTextoCentralizado(canvas, grande ? f.item : r.fonteMedia, b.x + b.w / 2.0f, b.y + b.h / 2.0f - (grande ? 10.0f : 8.0f),
+                                      texto, sel ? COR_UI_DESTAQUE : rgb(238, 230, 214));
+            registrarZona(jogo, b, i);
+        }
+        desenharTexto(canvas, r.fontePequena, 10, ALTURA_LOGICA - 18, L"v" + paraWide(VERSAO_DO_JOGO), rgb(120, 116, 108));
+        rodape(canvas, r, L"");
+        return;
+    }
+    // Os três primeiros (jogar) maiores; o resto (ver e ajustar) menor; Sair separado no fim.
     float y = 98;
     for (int i = 0; i < static_cast<int>(itens.size()); ++i) {
         const bool principal = i < 3, sair = itens[static_cast<std::size_t>(i)].acao == AcaoMenu::Sair;
@@ -495,11 +516,16 @@ void desenharDificuldade(const Jogo& jogo, Canvas& canvas) {
         desenharTextoCentralizado(canvas, f.item, x + W / 2, y + H - 50, paraWide(nomeDificuldade(static_cast<Dificuldade>(d))),
                                   sel ? COR_UI_DESTAQUE : rgb(214, 206, 192));
         if (!sel) retanguloAlpha(canvas, x, y, W, H, rgb(4, 5, 10), 90);
+        registrarZona(jogo, {x, 94, W, H + 6}, d);   // toque: tocar na carta começa
     }
     if (jogo.menu.assistir) {
         wchar_t t[64];
-        std::swprintf(t, 64, L"Velocidade ×%d   (↑ ↓)", jogo.menu.velocidade);
+        std::swprintf(t, 64, mostrarToque(jogo) ? L"Velocidade ×%d" : L"Velocidade ×%d   (↑ ↓)", jogo.menu.velocidade);
         desenharTextoCentralizado(canvas, r.fonteMedia, LARGURA_LOGICA / 2.0f, 290, t, COR_UI_DESTAQUE);
+        if (mostrarToque(jogo)) {
+            botaoDeToque(jogo, canvas, {LARGURA_LOGICA / 2.0f - 140, 280, 48, TOQUE_ALTURA_MINIMA}, L"◀", ID_TOQUE_BAIXO);
+            botaoDeToque(jogo, canvas, {LARGURA_LOGICA / 2.0f + 92, 280, 48, TOQUE_ALTURA_MINIMA}, L"▶", ID_TOQUE_CIMA);
+        }
     }
     rodape(canvas, r, ajuda("← → escolher · {CONFIRMAR} começar · {VOLTAR} voltar"));
 }
@@ -514,6 +540,8 @@ void desenharConfirmarNovo(const Jogo& jogo, Canvas& canvas) {
     desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, 164, L"Os recordes continuam guardados.", COR_UI_APAGADO);
     linhaMenu(canvas, r, 230, 192, 70, L"Sim", jogo.menu.cursor == 0);
     linhaMenu(canvas, r, 340, 192, 70, L"Não", jogo.menu.cursor == 1);
+    registrarZona(jogo, {205, 184, 110, TOQUE_ALTURA_MINIMA}, ID_TOQUE_SIM);
+    registrarZona(jogo, {325, 184, 110, TOQUE_ALTURA_MINIMA}, ID_TOQUE_NAO);
 }
 
 // Fundo das telas de leitura: a capa bem escurecida.
@@ -694,6 +722,20 @@ void desenharOpcoes(const Jogo& jogo, Canvas& canvas) {
         std::to_wstring(o.volumeEfeitos) + L"%", o.telaCheia ? L"sim" : L"não", o.cenasSempre ? L"sempre" : L"1ª vez"};
     const wchar_t* nomes[TOTAL_OPCOES_MENU] = {L"Dicas do tutorial", L"Volume geral", L"Volume da música", L"Volume dos efeitos",
                                                L"Tela cheia", L"Cenas da história"};
+    if (mostrarToque(jogo)) {   // toque: linhas de 46 px (as de 28 px ficam pequenas para o dedo) e ◀ ▶ em cada ajuste
+        painel(canvas, 120, 48, 400, 284);
+        const int sob = zonaSobDedo(jogo);
+        for (int i = 0; i < TOTAL_OPCOES_MENU; ++i) {
+            const float y = 52 + 46.0f * static_cast<float>(i);
+            linhaMenu(canvas, r, 126, y + 12, 256, nomes[i], sob == i);
+            registrarZona(jogo, {126, y, 256, TOQUE_ALTURA_MINIMA}, i);
+            botaoDeToque(jogo, canvas, {388, y, 40, TOQUE_ALTURA_MINIMA}, L"◀", 2000 + 2 * i);
+            desenharTextoCentralizado(canvas, r.fonteMedia, 452, y + 12, valores[i], COR_UI_DESTAQUE);
+            botaoDeToque(jogo, canvas, {476, y, 40, TOQUE_ALTURA_MINIMA}, L"▶", 2001 + 2 * i);
+        }
+        rodape(canvas, r, L"");
+        return;
+    }
     painel(canvas, 120, 70, 400, 188);
     for (int i = 0; i < TOTAL_OPCOES_MENU; ++i) {
         const float y = 84 + 28.0f * static_cast<float>(i);
@@ -770,8 +812,25 @@ void entrarMenu(Jogo& jogo) {
     definirTensao(0.0f);
 }
 
-void atualizarMenu(Jogo& jogo, const EstadoEntrada& e, float) {
+void atualizarMenu(Jogo& jogo, const EstadoEntrada& entrada, float) {
     EstadoMenu& m = jogo.menu;
+    // Menus por toque (28/11): o toque vira comando (Voltar, setas) ou item; o item vira cursor + Confirmar, e o resto
+    // do menu segue igual para teclado, controle e toque.
+    int item = -1;
+    EstadoEntrada e = traduzirToque(jogo, entrada, &item);
+    auto confirmarItem = [&](int cursor) {
+        m.cursor = cursor;
+        e.pressionou[static_cast<int>(Comando::Confirmar)] = true;
+    };
+    if (item >= 0) {
+        if (m.tela == TelaMenu::Principal || m.tela == TelaMenu::Dificuldade) confirmarItem(item);
+        else if (m.tela == TelaMenu::ConfirmarNovo && (item == ID_TOQUE_SIM || item == ID_TOQUE_NAO)) confirmarItem(item - ID_TOQUE_SIM);
+        else if (m.tela == TelaMenu::Opcoes && item < TOTAL_OPCOES_MENU) confirmarItem(item);
+        else if (m.tela == TelaMenu::Opcoes && item >= 2000 && item < 2000 + 2 * TOTAL_OPCOES_MENU) {
+            m.cursor = (item - 2000) / 2;
+            mudarOpcao(jogo, m.cursor, (item % 2) ? 1 : -1);
+        }
+    }
     switch (m.tela) {
         case TelaMenu::Principal: {
             const std::vector<ItemPrincipal> itens = itensPrincipais(jogo);
@@ -849,5 +908,23 @@ void desenharMenu(const Jogo& jogo, Canvas& canvas) {
     static const Desenho TELAS[] = {desenharPrincipal, desenharConfirmarNovo, desenharDificuldade, desenharComoJogar,
                                     desenharItens,     desenharPontuacao,     desenharControles,   desenharOpcoes,
                                     desenharRecordesMenu, desenharCreditos};
-    TELAS[static_cast<int>(jogo.menu.tela)](jogo, canvas);
+    const TelaMenu tela = jogo.menu.tela;
+    rodapeDeToque = nullptr;
+    if (mostrarToque(jogo)) {   // menus por toque (28/11): a dica de toque de cada tela
+        static const wchar_t* const DICAS[] = {
+            L"Toque para escolher", L"Toque em Sim ou Não", L"Toque na dificuldade para começar",
+            L"Toque em ◀ ▶ ou deslize para mudar de página", L"Toque em ◀ ▶ ou deslize para mudar de página",
+            L"Toque em ‹ Voltar para sair", L"Toque em ‹ Voltar para sair", L"Toque no ajuste ou em ◀ ▶ para mudar",
+            L"Toque em ◀ ▶ para trocar o filtro", L"Toque em ‹ Voltar para sair"};
+        rodapeDeToque = DICAS[static_cast<int>(tela)];
+    }
+    TELAS[static_cast<int>(tela)](jogo, canvas);
+    if (mostrarToque(jogo) && tela != TelaMenu::Principal) {
+        botaoVoltarDeToque(jogo, canvas);
+        if (tela == TelaMenu::ComoJogar || tela == TelaMenu::Itens || tela == TelaMenu::Recordes) {
+            botaoDeToque(jogo, canvas, {6, 150, 44, 60}, L"◀", ID_TOQUE_ESQUERDA);
+            botaoDeToque(jogo, canvas, {LARGURA_LOGICA - 50, 150, 44, 60}, L"▶", ID_TOQUE_DIREITA);
+        }
+    }
+    rodapeDeToque = nullptr;
 }
