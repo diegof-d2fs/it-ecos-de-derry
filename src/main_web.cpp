@@ -77,9 +77,15 @@ EM_JS(void, js_sincronizar_saves, (), {
 EM_JS(void, js_carregou, (), { if (window.ecosCarregou) window.ecosCarregou(); });
 // A capa ("clique para jogar") está fechada? Enquanto ela aparece, o jogo não ouve teclado nem controle.
 EM_JS(int, js_liberado, (), { return window.ecosJogando ? 1 : 0; });
-// O controle na tela (web/toque.js) só aparece com o jogo em andamento (Diego, 25/11): no menu, na história e nos
-// cartões a navegação é por toque direto.
-EM_JS(void, js_cena, (int emJogo), { window.ecosCena = emJogo ? 'jogo' : 'menu'; });
+// O controle na tela (web/toque.js) só aparece com uma partida em andamento (Diego, 25/11): no menu inicial a navegação
+// é por toque direto. "Em jogo" = a base da pilha é a sala, mesmo com o memory card (aberto pela pausa) ou uma cena da
+// história por cima (Diego, 28/11: com o controle sumindo no memory card, ficou preso ali). fichaPendente: há pontos de
+// atributo para distribuir (a Ficha só abre assim; o botão Ficha da tela só aparece nessa hora).
+EM_JS(void, js_cena, (int emJogo, int fichaPendente, int topo), {
+    window.ecosCena = emJogo ? "jogo" : "menu";
+    window.ecosFichaPendente = !!fichaPendente;
+    window.ecosCenaTopo = ["vitrine", "teste", "sala", "menu", "historia", "cartao"][topo] || "";
+});
 
 
 // ---------- teclado ----------
@@ -290,10 +296,12 @@ void quadro() {
         if (cenaDoTopo(jogo) != IdCena::Menu) trocarCenaBase(jogo, IdCena::Menu);
     }
     static int cenaAvisada = -1;   // avisa o JavaScript só quando muda
-    const int emJogo = cenaDoTopo(jogo) == IdCena::Sala ? 1 : 0;
-    if (emJogo != cenaAvisada) {
-        js_cena(emJogo);
-        cenaAvisada = emJogo;
+    const int emJogo = (jogo.cenas.quantidade > 0 && jogo.cenas.itens[0] == IdCena::Sala) ? 1 : 0;
+    const int ficha = emJogo && jogo.salaAtual.partida.bill.progresso.pontosPendentes > 0 ? 1 : 0;
+    const int topo = static_cast<int>(cenaDoTopo(jogo));
+    if (topo * 4 + emJogo * 2 + ficha != cenaAvisada) {
+        js_cena(emJogo, ficha, topo);
+        cenaAvisada = topo * 4 + emJogo * 2 + ficha;
     }
     desenharCenas(jogo, web->canvas);
     registrarQuadro(jogo.medidor, static_cast<float>(emscripten_get_now() / 1000.0 - agora) * 1000.0f);

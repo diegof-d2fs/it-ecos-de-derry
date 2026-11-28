@@ -104,11 +104,16 @@ try {
   ok((await estado()).apertados.join() === '1', 'dedo escorregou para o B: só o B apertado');
   await tocar('touchEnd', []); await espera(150);
 
-  // 6. Ficha = gatilho esquerdo + direcional para cima (6 e 12 juntos).
+  // 6. Sem botão de Mapa (o jogo não tem mapa). A Ficha só aparece com pontos para distribuir; aperta 6 e 12.
+  e = await estado();
+  ok(!e.mapa && !e.fichaVisivel, 'sem botão de Mapa; Ficha escondida sem pontos para distribuir');
+  await p.js(`window.ecosFichaPendente = true; true`); await espera(400);
+  ok((await estado()).fichaVisivel, 'com pontos para distribuir: o botão Ficha aparece');
   const [xF, yF] = await centroDe('.tb-ficha');
   await tocar('touchStart', [[xF, yF, 4]]); await espera(150);
   ok((await estado()).apertados.join() === '6,12', 'Ficha aperta 6 e 12');
   await tocar('touchEnd', []); await espera(400);
+  await p.js(`window.ecosFichaPendente = false; true`);
 
   // 7. Controle físico conectado: some na hora; desconectado: volta.
   await p.js(`window.__fisicos = [{id: 'Xbox Wireless Controller', index: 0, connected: true, mapping: 'standard', timestamp: 1,
@@ -136,10 +141,35 @@ try {
   // 10. Esconder à mão (×) e mostrar de novo (🎮).
   const [xE, yE] = await centroDe('#toque-esconder');
   await tocar('touchStart', [[xE, yE, 6]]); await tocar('touchEnd', []); await espera(400);
-  ok(!(await estado()).visivel && await p.js(`!document.getElementById('toque-mostrar').hidden`), 'escondido à mão, com o botão para mostrar');
+  e = await estado();
+  ok(e.visivel && e.soAnalogico && !e.botoesVisiveis && e.analogicoEmRepouso && await p.js(`!document.getElementById('toque-mostrar').hidden`),
+     'esconder (×): somem só os botões; o analógico fica, com o botão para mostrar');
+  await p.foto('toque_so_analogico_667.png');
+  await tocar('touchStart', [[150, 250, 10]]);
+  for (let k = 1; k <= 5; k++) { await tocar('touchMove', [[150, 250 - k * 14, 10]]); await espera(60); }
+  ok((await estado()).eixos[1] < -0.5, 'só com o analógico, ainda dá para andar');
+  await tocar('touchEnd', []); await espera(300);
   const [xM, yM] = await centroDe('#toque-mostrar');
   await tocar('touchStart', [[xM, yM, 7]]); await tocar('touchEnd', []); await espera(400);
-  ok((await estado()).visivel, 'mostrar de novo');
+  e = await estado();
+  ok(e.visivel && !e.soAnalogico && e.botoesVisiveis, 'mostrar de novo: os botões voltam');
+
+  // 10b. O caso do Diego (28/11): Pausa → Salvar jogo abre o memory card; o controle NÃO pode sumir ali.
+  const tap = async (sel, id) => { const [x, y] = await centroDe(sel); await tocar('touchStart', [[x, y, id]]); await espera(450); await tocar('touchEnd', []); await espera(450); };
+  await tap('.tb-pausa', 11);
+  for (let k = 0; k < 3; k++) {   // desce 3 itens com o analógico: Continuar, Inventário, Ficha, [Salvar jogo]
+    await tocar('touchStart', [[150, 250, 12]]);
+    for (let m = 1; m <= 4; m++) { await tocar('touchMove', [[150, 250 + m * 16, 12]]); await espera(40); }
+    await espera(450); await tocar('touchEnd', []); await espera(450);
+  }
+  await tap('.tb-a', 13);
+  ok(await p.ate(`window.ecosToque.estado().topo === 'cartao'`, 8000), 'pela tela: Pausa → Salvar jogo abriu o memory card');
+  await p.foto('toque_memory_card_667.png');
+  e = await estado();
+  ok(e.visivel && e.cena === 'jogo', 'no memory card o controle continua (não fica preso)');
+  for (let k = 0; k < 4 && (await estado()).topo === 'cartao'; k++) await tap('.tb-b', 14 + k);
+  ok((await estado()).topo === 'sala', 'B do controle da tela sai do memory card');
+  for (let k = 0; k < 3 && (await p.js(`true`)); k++) await tap('.tb-b', 20 + k);   // fecha a pausa
 
   // 11. Tela cheia recusada pelo navegador: nada quebra.
   await p.js(`Element.prototype.requestFullscreen = () => Promise.reject(new Error('recusado')); true`);

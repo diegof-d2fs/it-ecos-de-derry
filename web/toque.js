@@ -55,8 +55,7 @@
   let tecladoFisico = false;   // apertou tecla de verdade: esconde até o próximo toque
   let raiz = null;
   function deveMostrar() {
-    return toque.matches && window.ecosCena === 'jogo' && !!window.ecosJogando && fisicos().length === 0 &&
-      !escondidoAMao && !tecladoFisico;
+    return toque.matches && window.ecosCena === 'jogo' && !!window.ecosJogando && fisicos().length === 0 && !tecladoFisico;
   }
   function atualizar() {
     if (!raiz) return;
@@ -66,6 +65,10 @@
       if (!ativo) soltarTudo();
     }
     raiz.hidden = !mostrar;
+    // Escondido à mão (Diego, 28/11): somem só os botões; o analógico fica, para andar pelo cenário com a tela limpa.
+    raiz.classList.toggle('so-analogico', escondidoAMao);
+    const ficha = raiz.querySelector('.tb-ficha');
+    if (ficha) ficha.hidden = !window.ecosFichaPendente;
     // O botão de mostrar de novo: em jogo, no toque, sem controle físico, quando a pessoa escondeu.
     const reabrir = document.getElementById('toque-mostrar');
     if (reabrir) reabrir.hidden = !(toque.matches && window.ecosCena === 'jogo' && !!window.ecosJogando &&
@@ -77,9 +80,10 @@
   const BOTOES = [
     ['a', 'A', 'Dash', [0], 'face'], ['b', 'B', 'Clarão', [1], 'face'], ['x', 'X', 'Atacar', [2], 'face'],
     ['y', 'Y', 'Especial', [3], 'face'], ['lb', 'LB', 'Kit', [4], 'ombro'], ['rb', 'RB', 'Usar', [5], 'ombro'],
-    ['pausa', '≡', 'Pausa', [9], 'topo'], ['mapa', 'Mapa', '', [6], 'topo'], ['ficha', 'Ficha', '', [6, 12], 'topo'],
-    ['itens', 'Itens', '', [8], 'topo'],
+    ['pausa', '≡', 'Pausa', [9], 'topo'], ['ficha', 'Ficha', '', [6, 12], 'topo'], ['itens', 'Itens', '', [8], 'topo'],
   ];
+  // Sem botão de Mapa (28/11): o comando Mapa não abre nada no jogo (nem no PC). A Ficha só abre com pontos de atributo
+  // para distribuir, então o botão só aparece nessa hora, destacado (window.ecosFichaPendente, avisado pelo C++).
   const dedos = new Map();   // pointerId → elemento do botão
   function vibrar() { try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {} }
   function pressionarEl(el, sim) {
@@ -108,7 +112,7 @@
     reabrir.hidden = true;
     reabrir.textContent = '🎮';
     reabrir.setAttribute('aria-label', 'Mostrar o controle na tela');
-    document.body.appendChild(reabrir);
+    raiz.appendChild(reabrir);   // no mesmo lugar do ×: o mesmo ponto esconde e mostra (e não cobre o kit do HUD)
 
     // Botões: multitoque; o dedo que escorrega de um botão para outro solta o primeiro e aperta o segundo.
     raiz.addEventListener('pointerdown', (e) => {
@@ -138,6 +142,7 @@
     raiz.addEventListener('contextmenu', (e) => e.preventDefault());
 
     document.getElementById('toque-esconder').addEventListener('click', () => {
+      for (const [id, el] of [...dedos]) { pressionarEl(el, false); dedos.delete(id); }   // nenhum botão fica preso
       escondidoAMao = true;
       localStorage.setItem('ecosToqueEscondido', '1');
       atualizar();
@@ -255,7 +260,11 @@
       apertados: botoes.map((b, i) => b.pressed ? i : -1).filter(i => i >= 0), escondidoAMao, tecladoFisico,
       fisicos: fisicos().length, cena: window.ecosCena || '', saidasTelaCheia: saidas.length,
       analogicoEmRepouso: !!document.getElementById('toque-repouso') && !document.getElementById('toque-repouso').hidden,
-      analogicoSobODedo: !!document.querySelector('#toque-zona .back')}),
+      analogicoSobODedo: !!document.querySelector('#toque-zona .back'), topo: window.ecosCenaTopo || '',
+      soAnalogico: !!raiz && raiz.classList.contains('so-analogico'),
+      botoesVisiveis: !!raiz && [...raiz.querySelectorAll('.tbtn')].some(b => b.offsetParent !== null),
+      fichaVisivel: !!raiz && raiz.querySelector('.tb-ficha')?.offsetParent != null,
+      mapa: !!document.querySelector('.tb-mapa')}),
     soltarTudo,
   };
 })();
