@@ -102,6 +102,8 @@ enviar_pasta() {
     mudar s3 cp "$DIST/toque.js" "$P/toque.js" --content-type "text/javascript" --cache-control "max-age=86400" --only-show-errors
     mudar s3 cp "$DIST/vendor/nipplejs.js" "$P/vendor/nipplejs.js" --content-type "text/javascript" --cache-control "max-age=86400" --only-show-errors
     mudar s3 cp "$DIST/vendor/LICENSE-nipplejs.txt" "$P/vendor/LICENSE-nipplejs.txt" --content-type "text/plain; charset=utf-8" --cache-control "max-age=86400" --only-show-errors
+    mudar s3 cp "$DIST/manifest.webmanifest" "$P/manifest.webmanifest" --content-type "application/manifest+json" --cache-control "max-age=300" --only-show-errors
+    mudar s3 sync "$DIST/icones" "$P/icones" --content-type "image/png" --cache-control "max-age=86400" --only-show-errors
     mudar s3 cp "$DIST/menu.jpg" "$P/menu.jpg" --content-type "image/jpeg" --cache-control "max-age=86400" --only-show-errors
     mudar s3 cp "$DIST/config.json" "$P/config.json" --content-type "application/json" --cache-control "no-cache" --only-show-errors
     mudar s3 sync "$DIST/assets/musics" "$P/assets/musics" --content-type "audio/mpeg" --cache-control "max-age=86400" --only-show-errors
@@ -235,6 +237,7 @@ if [ "$MODO" = "publicar" ] || [ "$MODO" = "previa" ]; then
     rm -rf "$DIST" && mkdir -p "$DIST/assets/musics"
     cp build-web/index.html build-web/index.js build-web/index.wasm build-web/index.data build-web/auth.js build-web/menu.jpg "$DIST/"
     cp build-web/toque.js "$DIST/" && mkdir -p "$DIST/vendor" && cp build-web/vendor/* "$DIST/vendor/"
+    cp build-web/manifest.webmanifest "$DIST/" && mkdir -p "$DIST/icones" && cp build-web/icones/*.png "$DIST/icones/"
     cp web/config.local.json "$DIST/config.json"
     cp assets/musics/*.mp3 "$DIST/assets/musics/"
     # O <script src=index.js> é gerado pelo Emscripten: ganha a versão aqui (o resto já vem da shell.html).

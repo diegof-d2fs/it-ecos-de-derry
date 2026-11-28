@@ -305,9 +305,48 @@
     raiz.style.setProperty('--jt', `${Math.round((h - alturaJogo) / 2)}px`);
     raiz.style.setProperty('--jh', `${Math.round(alturaJogo)}px`);
   }
+  // ---------- tela cheia completa (seção 8): dicas, tela acesa ----------
+  // iPhone: o Safari não deixa página nenhuma em tela cheia; o caminho é "Adicionar à Tela de Início" (manifest.webmanifest).
+  // Dentro do WhatsApp, Instagram ou Facebook, o navegador embutido bloqueia: um aviso para abrir no navegador. As duas
+  // dicas aparecem uma vez, não bloqueiam o jogo, e o × fecha para sempre (localStorage). Tudo em try/catch: nada quebra.
+  const ua = navigator.userAgent || '';
+  const embutido = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|TikTok|musical_ly/i.test(ua);
+  const iphone = /iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1 && /Mobile/.test(ua));
+  const modoApp = navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+  function dica(chave, texto) {
+    try {
+      if (localStorage.getItem(chave) === '1' || document.getElementById(chave)) return;
+      const d = document.createElement('div');
+      d.id = chave;
+      d.className = 'dica-tela';
+      d.setAttribute('role', 'status');
+      d.innerHTML = '<span></span><button type="button" aria-label="Fechar a dica">×</button>';
+      d.querySelector('span').textContent = texto;
+      d.querySelector('button').addEventListener('click', () => { localStorage.setItem(chave, '1'); d.remove(); });
+      document.body.appendChild(d);
+    } catch (_) {}
+  }
+  function dicasDeTelaCheia() {
+    if (!toque.matches || modoApp) return;
+    if (embutido) dica('ecosDicaEmbutido', 'Para jogar em tela cheia, abra no navegador: menu ⋮ ou ··· e "Abrir no Chrome" ou "Abrir no Safari".');
+    else if (iphone) dica('ecosDicaIphone', 'Para tela cheia no iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".');
+  }
+  // Tela sempre acesa enquanto o jogo roda: jogando só com o analógico (ou com controle), a tela apagava sozinha.
+  let trava = null;
+  async function manterAcesa() {
+    try {
+      if (!navigator.wakeLock || document.hidden || !window.ecosJogando || trava) return;
+      trava = await navigator.wakeLock.request('screen');
+      trava.addEventListener('release', () => { trava = null; });
+    } catch (_) { trava = null; }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) manterAcesa(); });
+
   function iniciar() {
     montar();
     ligarCanvas();
+    dicasDeTelaCheia();
+    setInterval(manterAcesa, 2000);   // pede de novo quando o jogo começa ou a aba volta (o navegador solta sozinho)
     medir();
     addEventListener('resize', medir);
     addEventListener('orientationchange', () => setTimeout(medir, 300));
@@ -336,7 +375,8 @@
       soAnalogico: !!raiz && raiz.classList.contains('so-analogico'),
       botoesVisiveis: !!raiz && [...raiz.querySelectorAll('.tbtn')].some(b => b.offsetParent !== null),
       fichaVisivel: !!raiz && raiz.querySelector('.tb-ficha')?.offsetParent != null,
-      mapa: !!document.querySelector('.tb-mapa'), modo: modoAtual(),
+      mapa: !!document.querySelector('.tb-mapa'), modo: modoAtual(), telaAcesa: !!trava,
+      dicas: [...document.querySelectorAll('.dica-tela')].map(d => d.id),
       botoesNaTela: raiz ? [...raiz.querySelectorAll('.tbtn')].filter(b => b.offsetParent !== null).map(b => b.dataset.nome) : [],
       rotulos: raiz ? Object.fromEntries([...raiz.querySelectorAll('.tbtn')].map(b => [b.dataset.nome, b.querySelector('small')?.textContent || ''])) : {}}),
     soltarTudo,
