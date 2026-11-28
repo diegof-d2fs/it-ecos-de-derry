@@ -1061,3 +1061,31 @@ separada (H1), porque mexe no ritmo de todos os padrões.
   compensar qualquer coisa.
 
 **Decidido pelo Diego (28/11):** a interpretação acima está aprovada; H1 fica como recomendado, isto é, os chefes **não** passam a atacar mais vezes (recargas e avisos iguais).
+
+---
+
+## 37. Saves entre versões (pedido do Diego, 28/11)
+
+**Pedido:** quem já tem jogo salvo tem que continuar do mesmo ponto em que parou na versão nova. Isso vale para o
+memory card (15 blocos), o perfil (Lembranças, talentos, contadores) e os recordes, no `.exe` e na conta da web (o mesmo
+formato, guardado no S3).
+
+**Situação em 28/11:** nada do formato mudou desde a v1.0.0 (`git diff v1.0.0` vazio em `salvamento`, `perfil`,
+`recordes`, `data/salas` e na Lambda). O que entrou na v1.1.0 até aqui (toque, controle na tela, avisos, sons) não toca
+no save.
+
+**Guarda automática:** `tests/t_compatibilidade_saves.cpp` lê arquivos **congelados** no formato da v1.0.0
+(`tests/dados/compat_saves_v1.0.0/`: um bloco no meio de uma tentativa e um perfil), restaura a partida no mesmo ponto e
+deixa o piloto jogar; também confere que uma chave desconhecida não quebra a leitura. Nunca regerar esses arquivos.
+
+**Regras para toda versão:**
+1. Nunca remover nem renomear o id de uma sala (o bloco guarda a sala e o plano do bioma pelos ids).
+2. Dado novo vai numa **chave nova, opcional e com valor padrão**. Nunca mudar o tamanho das listas estritas do bloco
+   (`atributos` 4, `equipamento` 10, `progresso` 3, `pactos` 2, `lanterna` 2, `efeitos_ms` 3).
+3. `VERSAO_BLOCO` continua 1 enquanto o formato for compatível. Quebrar o save = versão MAIOR (2.0.0), com conversão e
+   decisão do Diego.
+4. **Rollback:** como o leitor ignora chave desconhecida, a versão anterior lê o save da nova. Antes de publicar, rodar os
+   testes de compatibilidade; se a versão nova gravar chaves novas, conferir com o build da tag anterior que o save novo
+   ainda carrega nela.
+5. Partes que vão mexer em estado salvo nesta versão: a evolução dos ratos ("já evoluiu neste bioma") e o mapa (as salas
+   vistas): as duas entram como chaves novas e opcionais. Save antigo sem elas = começa do zero naquele detalhe, sem erro.
