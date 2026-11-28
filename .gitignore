@@ -80,4 +80,5 @@ web/lambda.local.zip
 web/outputs.local.json
 HANDOFF_CLAUDE.local.md
 PROMPT_CLAUDE.local.txt
+PROMPT_*.local.txt
 historico.local/
