@@ -85,7 +85,8 @@ def grade_do_pacote(nome):
     mestre = {"fx_evolucao": (4, 2), "fx_estouro_brasa": (3, 2)}
     if nome in mestre:
         return mestre[nome]
-    texto = (ROOT / "instructions" / "Prompts-Assets-IT-v13-ratos.md").read_text(encoding="utf-8")
+    pacote = "Prompts-Assets-IT-v14-mapa.md" if nome.startswith(("ui_mapa", "tela_mapa")) else "Prompts-Assets-IT-v13-ratos.md"
+    texto = (ROOT / "instructions" / pacote).read_text(encoding="utf-8")
     m = re.search(rf"\| {re.escape(nome)}\.png \| .*?(\d+) colunas? × (\d+) linhas?", texto)
     return (int(m[1]), int(m[2])) if m else (1, 1)
 

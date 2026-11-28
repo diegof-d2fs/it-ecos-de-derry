@@ -723,9 +723,25 @@ void desenharInimigo(Canvas& canvas, const Recursos& r, const Inimigo& i, float 
         elipseAlpha(canvas, x, y - 1, 15.0f + 3.0f * pulso, 6.0f + 1.5f * pulso, rgb(150, 70, 220), static_cast<std::uint8_t>(110 * opacidade / 255));
     }
     const bool aliado = i.aliado > 0.0f && branco == 0;
-    desenharFramePesTinta(canvas, spriteDe(r, p.atlas), coluna, static_cast<int>(i.direcao), x, y + flutuar, false, opacidade,
-                          aliado ? 0xFFD070 : (i.elite && branco == 0 ? 0xB070FF : 0xFFFFFF),
-                          aliado ? 80 : (i.elite && branco == 0 ? 70 : branco));
+    const std::uint32_t tinta = aliado ? 0xFFD070 : (i.elite && branco == 0 ? 0xB070FF : 0xFFFFFF);
+    const std::uint32_t forcaTinta = aliado ? 80 : (i.elite && branco == 0 ? 70 : branco);
+    // 8 direções (Parte C, 28/11): o boneco palhaço e outros andavam de lado OLHANDO PARA A TELA. Com a folha <atlas>_8dir
+    // (5 × 5, como a dos chefes), o inimigo vira para o rumo; a esquerda é o espelho da direita. Sem ela, a folha antiga.
+    const Sprite oito = spriteDe(r, std::string(p.atlas) + "_8dir");
+    if (spriteValido(oito)) {
+        const int oct = octanteDoRumo(i.rumo);
+        int col = 0;
+        if (i.estado == EstadoIA::Preparando) col = 3;
+        else if (i.estado == EstadoIA::Atacando) col = 4;
+        else if (i.andando) {
+            static const int CICLO[4] = {0, 1, 0, 2};   // parado, passo A, parado, passo B
+            col = CICLO[static_cast<int>(i.animTempo * 10.0f) % 4];
+        }
+        desenharFramePesTinta(canvas, oito, col, LINHA_OCTANTE[oct], x, y + flutuar, ESPELHO_OCTANTE[oct], opacidade, tinta, forcaTinta);
+    } else {
+        desenharFramePesTinta(canvas, spriteDe(r, p.atlas), coluna, static_cast<int>(i.direcao), x, y + flutuar, false, opacidade,
+                              tinta, forcaTinta);
+    }
     if (i.itemCarregado >= 0) {   // rato ladrão: o item na boca, balançando
         const float balanco = 1.5f * std::sin(i.animTempo * 14.0f);
         desenharIcone(canvas, r, static_cast<TipoItem>(i.itemCarregado), x - 8.0f + balanco, y - p.alturaCorpo - 12.0f);

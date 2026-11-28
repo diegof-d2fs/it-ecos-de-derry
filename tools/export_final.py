@@ -37,7 +37,10 @@ PROMPT_FILES = [ROOT / "instructions" / "Prompts-Assets-IT.md",
                 ROOT / "instructions" / "Prompts-Assets-IT-v9-amigos-ui.md",   # 24/11: armas/poderes, corte, menus
                 ROOT / "instructions" / "Prompts-Assets-IT-v10-pennywise.md",   # 24/11: II e III refeitos, IV aranha
                 ROOT / "instructions" / "Prompts-Assets-IT-v11-chefes-8dir.md",   # 24/11: chefes em 8 direções
-                ROOT / "instructions" / "Prompts-Assets-IT-v12-menu.md"]   # 24/11: tela de título
+                ROOT / "instructions" / "Prompts-Assets-IT-v12-menu.md",   # 24/11: tela de título
+                ROOT / "instructions" / "Prompts-Assets-IT-v13-ratos.md",   # 28/11: inimigos em 8 direções e ratos (aprovados)
+                ROOT / "instructions" / "Prompts-Assets-IT-v14-mapa.md"]   # 28/11: o mapa e a Sombra em 8 direções (aprovados)
+# Pacote novo só entra aqui DEPOIS da aprovação do Diego: a exportação refaz tudo o que tem master.
 
 # kind: sprite (pivô nos pés), centro (FX/ícones), tiles (opaco, grade regular),
 # objetos (alfa, grade regular), modelo (folha inteira), ilustracao (opaca).
@@ -61,14 +64,17 @@ SIZE_OVERRIDE = {"capa_menu": (640, 360), "epilogo": (640, 360), "referencia_vis
 # Contrato: linhas baixo, esquerda, direita, cima → direita = linha 2 do master; esquerda = espelho.
 FIX_SIDES = {"bill_walk", "bill_attack", "bill_hurt"}
 # altura do corpo em pixels finais, por prefixo
-BODY_H = {"medo_": 60, "georgie": 32, "elias": 47, "pennywise_4": 62, "pennywise": 46, "balao": 30, "rato": 30, "sombra": 30}
+# O primeiro prefixo que bater vale: os específicos antes dos gerais (o Rei dos ratos e o filhote antes de "rato", 28/11).
+BODY_H = {"medo_": 60, "georgie": 32, "elias": 47, "pennywise_4": 62, "pennywise": 46, "balao": 30,
+          "rato_rei": 46, "rato_filhote": 22, "rato": 30, "sombra": 30}
 DEFAULT_BODY_H = 44  # crianças em frame 32 × 48
 # folhas cujas partículas se entrelaçam entre frames: grade uniforme sobre a imagem inteira
 EVEN_SPLIT = {"fx_piso", "objetos_siderurgica",   # objetos que encostam nas bordas da célula
               "boneco_palhaco"}   # o pino do ataque quase encosta na linha de cima
 # Folhas de uma linha só que o gerador não consegue fazer (proporção 8:1, 6:1): o master é
 # pedido nesta grade (colunas, linhas) e o export remonta a linha. Mesma tabela em batch_images.py.
-MASTER_GRID = {"ui_recompensas": (4, 2), "ui_emblemas": (3, 2)}
+MASTER_GRID = {"ui_recompensas": (4, 2), "ui_emblemas": (3, 2),
+               "fx_evolucao": (4, 2), "fx_estouro_brasa": (3, 2)}   # v13 (28/11): 8 e 6 quadros pedidos em 4 × 2 e 3 × 2
 # v4 (andar em 4 direções, P151–P166): o master tem 3 linhas — frente, perfil DIREITO, costas. As linhas
 # finais são baixo, esquerda, direita, cima: a esquerda é o espelho da direita (coerente por construção;
 # pedir as 4 trazia esquerda e direita misturadas, como no bill_walk).

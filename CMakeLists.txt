@@ -110,6 +110,7 @@ target_compile_definitions(ecos_de_derry PRIVATE UNICODE _UNICODE NOMINMAX WIN32
 file(GLOB TESTES_SRC CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/tests/*.cpp")
 add_executable(testes_regras ${TESTES_SRC})
 target_link_libraries(testes_regras PRIVATE regras)
+target_include_directories(testes_regras PRIVATE "${CMAKE_SOURCE_DIR}/third_party/stb")   # lê PNG nos testes (28/11)
 target_compile_definitions(testes_regras PRIVATE
     ECOS_PASTA_FONTES="${CMAKE_SOURCE_DIR}/src"
     ECOS_PASTA_DADOS="${CMAKE_SOURCE_DIR}")
