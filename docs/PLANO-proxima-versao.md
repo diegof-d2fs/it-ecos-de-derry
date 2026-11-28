@@ -710,6 +710,8 @@ Os inimigos comuns usam uma folha 4 × 4 em que **cada linha é uma direção** 
 | Espectro de fuligem | 5, 6 | **Suspeito:** as linhas de lado parecem de frente |
 | Cabelo do ralo | 4 | Não se aplica (fixo no ralo) |
 
+**Confirmado em 28/11** com medida (diferença entre a linha de lado e a de frente, quadro a quadro; `tools/conferir_8dir.py`) e com as folhas ampliadas: boneco palhaço (0,115: de frente), espectro de fuligem (de costas mostra os olhos; ataque de frente), afogado (passos de lado de três quartos de frente; ataque das linhas direita e cima apontando para a esquerda) e, achado novo, a **sanguessuga alada** (na linha direita a boca aponta para a esquerda). As 4 entram no pacote v13 (P278 a P281). As folhas `_8dir` aprovadas medem de 0,39 a 0,68.
+
 O teste atual (`animacao_todo_personagem_que_anda_tem_folha_de_4_direcoes`, em `tests/t_animacao.cpp`) só confere **o tamanho** da folha, não se o desenho de cada linha é mesmo de lado. Por isso o erro passou.
 
 ## 27. Correção
@@ -732,8 +734,8 @@ publicado no meio do caminho; a Etapa 0 só prepara a AWS para guardar versões 
 
 | Ordem | Trabalho | Estimativa | Observação | Status |
 |---|---|---|---|---|
-| 0 | Versão e rollback (seção 33) | ½ dia | Antes de tudo: toda publicação depende dela | em andamento: código e testes prontos em 28/11; falta a migração na AWS (com o ok do Diego) |
-| 1 | Parte C: diagnóstico confirmado e prompts do boneco palhaço e dos suspeitos | ½ dia | Correção rápida, que o jogador já percebe | pendente |
+| 0 | Versão e rollback (seção 33) | ½ dia | Antes de tudo: toda publicação depende dela | feita em 28/11 (commit `4811e87`, tag `v1.0.0`, AWS migrada para `releases/v1.0.0`) |
+| 1 | Parte C: diagnóstico confirmado e prompts do boneco palhaço e dos suspeitos | ½ dia | Correção rápida, que o jogador já percebe | feita em 28/11 (4 folhas geradas e aprovadas pelo Diego) |
 | 2 | Parte B: pacote de prompts dos ratos e geração no Codex | 1 dia, mais a espera da aprovação | Pode rodar **em paralelo** com a Parte A enquanto o Diego aprova as imagens | pendente |
 | 3 | Parte A: controle na tela, menus por toque e tela cheia | 6 a 8 dias | Ver seção 10 | pendente |
 | 4 | Partes B, C e F: código (8 direções, formas, poderes, evolução, piloto, dano pelo chão, sons agrupados) | 4 a 5 dias | Depois das imagens aprovadas | pendente |
