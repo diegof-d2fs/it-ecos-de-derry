@@ -65,12 +65,42 @@
       if (!ativo) soltarTudo();
     }
     raiz.hidden = !mostrar;
+    aplicarModo();
     // Escondido à mão (Diego, 28/11): somem só os botões; o analógico fica, para andar pelo cenário com a tela limpa.
-    raiz.classList.toggle('so-analogico', escondidoAMao);
+    // Só no jogo: num menu o A e o B sempre aparecem (sem eles a pessoa ficaria presa).
+    raiz.classList.toggle('so-analogico', escondidoAMao && modoAtual() === 'jogo');
     // O botão de mostrar de novo: em jogo, no toque, sem controle físico, quando a pessoa escondeu.
     const reabrir = document.getElementById('toque-mostrar');
     if (reabrir) reabrir.hidden = !(toque.matches && window.ecosCena === 'jogo' && !!window.ecosJogando &&
       fisicos().length === 0 && escondidoAMao);
+  }
+
+  // ---------- o modo da tela (Diego, 28/11): só os botões que aquela tela usa ----------
+  // jogo: todos; menu: A Confirmar e B Voltar; cartao (memory card): também RB Apagar; historia: A Avançar e B Pular.
+  // As letras ficam no mesmo lugar (memória do polegar); muda o que aparece e o nome da ação.
+  const MODOS = {
+    jogo: null,
+    menu: {a: 'Confirmar', b: 'Voltar'},
+    cartao: {a: 'Confirmar', b: 'Voltar', rb: 'Apagar'},
+    historia: {a: 'Avançar', b: 'Pular'},
+  };
+  const modoAtual = () => (MODOS[window.ecosModo] !== undefined ? window.ecosModo : 'jogo');
+  let modoAplicado = '';
+  function aplicarModo() {
+    const modo = modoAtual();
+    if (modo === modoAplicado || !raiz) return;
+    modoAplicado = modo;
+    raiz.dataset.modo = modo;
+    const nomes = MODOS[modo];
+    for (const el of raiz.querySelectorAll('.tbtn')) {
+      const chave = el.dataset.nome, small = el.querySelector('small');
+      const visivel = !nomes || chave in nomes;
+      el.classList.toggle('fora-do-modo', !visivel);
+      if (small) small.textContent = (nomes && nomes[chave]) || el.dataset.acao;
+      if (!visivel && el.classList.contains('apertado')) {   // nenhum botão escondido fica apertado
+        for (const [id, dedo] of [...dedos]) if (dedo === el) { pressionarEl(el, false); dedos.delete(id); }
+      }
+    }
   }
 
   // ---------- layout (seções 6 e 7) ----------
@@ -100,7 +130,7 @@
     // esse deslocamento e o círculo encostava no "Nível" do HUD).
     raiz.innerHTML = '<div id="toque-repouso"><i></i></div><div id="toque-zona"></div>' +
       BOTOES.map(([n, rot, acao, idx, pos]) =>
-        `<button type="button" class="tbtn ${pos} tb-${n}" data-indices="${JSON.stringify(idx)}" aria-label="${acao || rot}">` +
+        `<button type="button" class="tbtn ${pos} tb-${n}" data-nome="${n}" data-acao="${acao}" data-indices="${JSON.stringify(idx)}" aria-label="${acao || rot}">` +
         `<b>${rot}</b>${acao ? `<small>${acao}</small>` : ''}</button>`).join('') +
       '<button type="button" id="toque-esconder" aria-label="Esconder o controle da tela">×</button>';
     document.body.appendChild(raiz);
@@ -262,7 +292,9 @@
       soAnalogico: !!raiz && raiz.classList.contains('so-analogico'),
       botoesVisiveis: !!raiz && [...raiz.querySelectorAll('.tbtn')].some(b => b.offsetParent !== null),
       fichaVisivel: !!raiz && raiz.querySelector('.tb-ficha')?.offsetParent != null,
-      mapa: !!document.querySelector('.tb-mapa')}),
+      mapa: !!document.querySelector('.tb-mapa'), modo: modoAtual(),
+      botoesNaTela: raiz ? [...raiz.querySelectorAll('.tbtn')].filter(b => b.offsetParent !== null).map(b => b.dataset.nome) : [],
+      rotulos: raiz ? Object.fromEntries([...raiz.querySelectorAll('.tbtn')].map(b => [b.dataset.nome, b.querySelector('small')?.textContent || ''])) : {}}),
     soltarTudo,
   };
 })();

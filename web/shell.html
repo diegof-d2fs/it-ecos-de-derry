@@ -107,6 +107,9 @@
   .tbtn[hidden] { display: none; }
   /* Escondido à mão: só os botões somem; o analógico fica (andar pelo cenário com a tela limpa). */
   #toque.so-analogico .tbtn, #toque.so-analogico #toque-esconder { display: none; }
+  /* Nos menus, só os botões daquela tela (toque.js marca os outros com fora-do-modo) e sem o ×. */
+  #toque .tbtn.fora-do-modo { display: none; }
+  #toque:not([data-modo=jogo]) #toque-esconder, #toque:not([data-modo=jogo]) #toque-mostrar { display: none; }
   #toque-esconder, #toque-mostrar, #tela-cheia-botao { position: fixed; z-index: 3; width: 36px; height: 36px; padding: 0;
     border: 1px solid #a58248; border-radius: 8px; background: #080a12cc; color: #f5e5c4; font: 18px system-ui, sans-serif;
     opacity: .6; touch-action: manipulation; }

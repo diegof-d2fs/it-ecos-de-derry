@@ -741,6 +741,7 @@ publicado no meio do caminho; a Etapa 0 só prepara a AWS para guardar versões 
 | 4 | Partes B, C e F: código (8 direções, formas, poderes, evolução, piloto, dano pelo chão, sons agrupados) | 4 a 5 dias | Depois das imagens aprovadas | Parte F feita em 28/11 (adiantada enquanto o Codex gerava os ratos); B e C pendentes |
 | 5 | Balanceamento com o piloto e testes | 1 a 2 dias | | pendente |
 | 6 | Wiki, README, CHANGELOG, publicação da v1.1.0 na AWS, novo `.exe`, tag `v1.1.0` | ½ dia | | pendente |
+| 3b | Parte G: o mapa (Derry, bioma, sala), pacote v14 de imagens | 3 a 4 dias, mais a aprovação | Depois dos menus por toque | pendente |
 | 7 | Parte E: imagens v3 (feed e story) e texto do post com as notas da versão | ½ dia, mais a aprovação | Só depois de tudo no ar | pendente |
 
 **Total:** cerca de 13 a 17 dias de trabalho, mais o tempo de aprovação das imagens (sprites e divulgação). **Custo na AWS:** zero (arquivos estáticos; o pacote de imagens da web cresce alguns MB).
@@ -980,3 +981,50 @@ assistir em ×4, piora.
 2. O mesmo som de novo em menos de 60 ms também vira um só (quebras em cadeia, vários ratos morrendo juntos).
 3. Sons diferentes continuam tocando juntos (o golpe, a caixa e a moeda são informação diferente).
 4. Testes: 4 caixas no mesmo quadro → 1 som; o mesmo som 80 ms depois → toca; sons diferentes → todos tocam.
+
+---
+
+# Parte G: o mapa (aprovado pelo Diego em 28/11 para a v1.1.0)
+
+## 35. O mapa de Derry e do bioma
+
+**Pedido do Diego (28/11), depois do teste da prévia:** um botão de mapa seria interessante, desde que o mapa seja
+bonito ("desenhar um mapa foda, ou pedir pro Codex gerar"), condizente com a realidade do jogo, mostre a posição do
+personagem corretamente e todos os biomas, com zoom no bioma atual, e seja coerente com a realidade, o design e a
+história do jogo.
+
+**Situação hoje:** o comando Mapa existe (tecla M, LT no controle), mas nenhuma tela o usa: o "Diário/minimapa" foi
+planejado e nunca feito. O botão Mapa saiu do controle da tela em 28/11 porque não levava a lugar nenhum.
+
+**Como cada bioma é de verdade** (`src/jogo/tentativa.h`): uma sequência de cerca de 8 etapas (entrada, combates com
+bifurcação de portas como em Hades, tesouro ou altar de Eco, a sala da Chave do Medo, loja ou refúgio, resgate, chefe),
+sorteada a cada tentativa. O mapa mostra essa rota real, e não um desenho fixo.
+
+### Proposta: três níveis de zoom, no estilo do Clube dos Perdedores
+
+1. **Derry (visão geral):** uma ilustração de mapa feita à mão pelos Perdedores (papel velho, lápis de cor, anotações
+   das crianças, manchas), com os 8 lugares da história no lugar certo da cidade: a Rua de Derry (o bueiro do Georgie),
+   a Galeria pluvial, os Barrens, a Casa da Rua Neibolt, os Porões, a Siderúrgica Kitchener, a Cisterna e o Covil
+   (embaixo de tudo). Lugares já vencidos riscados com o nome do medo; o atual com o marcador do Bill; os próximos
+   esboçados, sem revelar o que há neles. Arte nova pelo Codex (com aprovação).
+2. **O bioma atual (zoom):** a rota da tentativa como um diário de caminho: as salas concluídas, a atual (com o Bill),
+   as portas escolhidas, as bifurcações não tomadas apagadas, e as próximas só até onde as portas mostram (como no
+   jogo). Ícones de cada tipo de sala (combate, tesouro, Eco, loja, refúgio, resgate, chefe) em sprite, sem formas
+   geométricas.
+3. **A sala atual:** a planta da sala desenhada como no papel, **só com o que o Bill já viu** (o jogo já guarda a memória
+   do que foi visto), as portas e o Bill na posição exata. Sem inimigos: o mapa não revela o que o jogador não vê
+   (mesma regra do piloto automático).
+
+- **Abrir e navegar:** tecla M, LT no controle e um botão Mapa no controle da tela (volta quando o mapa existir). Dentro
+  dele, LB/RB ou ← → trocam o nível de zoom; B ou Esc fecham; no toque, as abas e o fechar aceitam o dedo. O jogo fica
+  pausado enquanto o mapa está aberto (como a pausa).
+- **Web e `.exe`:** é lógica e desenho do jogo (C++), vale para as duas versões.
+- **Testes:** a montagem do mapa vira uma função pura nas regras (`montarMapa(partida)`), testada: posição do Bill,
+  salas vistas, rota e bifurcações, sem revelar sala futura nem inimigo; dicas com o botão do dispositivo em uso; textos
+  sem travessão; o piloto continua vencendo.
+- **Assets pelo Codex (pacote v14, com aprovação):** a ilustração do mapa de Derry (16:9, opaca), os ícones dos tipos
+  de sala, o marcador do Bill (a cabeça dele, no estilo dos retratos), as peças de papel e tinta para desenhar a planta
+  da sala, e a moldura do diário.
+- **Estimativa:** 3 a 4 dias de código, mais a geração e a aprovação das imagens.
+
+**Decisão G1 (Diego, 28/11): o mapa entra nesta versão, a v1.1.0.** Vem depois dos menus por toque (usa a mesma navegação por toque nas abas); assets no pacote v14, com aprovação.

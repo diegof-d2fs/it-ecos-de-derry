@@ -149,7 +149,14 @@ try {
 
   // 10b. O caso do Diego (28/11): Pausa → Salvar jogo abre o memory card; o controle NÃO pode sumir ali.
   const tap = async (sel, id) => { const [x, y] = await centroDe(sel); await tocar('touchStart', [[x, y, id]]); await espera(450); await tocar('touchEnd', []); await espera(450); };
+  const naTela = async () => (await estado()).botoesNaTela.slice().sort().join(',');
+  ok(await naTela() === 'a,b,itens,lb,pausa,rb,x,y', `em jogo: todos os botões (${await naTela()})`);
   await tap('.tb-pausa', 11);
+  ok(await p.ate(`window.ecosToque.estado().modo === 'menu'`, 5000), 'pausa: modo menu');
+  e = await estado();
+  ok(await naTela() === 'a,b' && e.rotulos.a === 'Confirmar' && e.rotulos.b === 'Voltar',
+     `pausa: só A "Confirmar" e B "Voltar" (${await naTela()}; ${e.rotulos.a}/${e.rotulos.b})`);
+  await p.foto('toque_pausa_667.png');
   for (let k = 0; k < 3; k++) {   // desce 3 itens com o analógico: Continuar, Inventário, Ficha, [Salvar jogo]
     await tocar('touchStart', [[150, 250, 12]]);
     for (let m = 1; m <= 4; m++) { await tocar('touchMove', [[150, 250 + m * 16, 12]]); await espera(40); }
@@ -160,9 +167,23 @@ try {
   await p.foto('toque_memory_card_667.png');
   e = await estado();
   ok(e.visivel && e.cena === 'jogo', 'no memory card o controle continua (não fica preso)');
+  ok(e.modo === 'cartao' && await naTela() === 'a,b,rb' && e.rotulos.rb === 'Apagar',
+     `memory card: A, B e RB "Apagar" (${await naTela()}; RB ${e.rotulos.rb})`);
   for (let k = 0; k < 4 && (await estado()).topo === 'cartao'; k++) await tap('.tb-b', 14 + k);
   ok((await estado()).topo === 'sala', 'B do controle da tela sai do memory card');
-  for (let k = 0; k < 3 && (await p.js(`true`)); k++) await tap('.tb-b', 20 + k);   // fecha a pausa
+  for (let k = 0; k < 3 && (await estado()).modo !== 'jogo'; k++) await tap('.tb-b', 20 + k);   // fecha a pausa
+  e = await estado();
+  ok(e.modo === 'jogo' && await naTela() === 'a,b,itens,lb,pausa,rb,x,y' && e.rotulos.a === 'Dash',
+     `de volta ao jogo: todos os botões e A "Dash" (${await naTela()})`);
+  // Botões escondidos com o × e uma pausa aberta: o A e o B aparecem mesmo assim (ninguém fica preso).
+  await tap('#toque-esconder', 30);
+  ok(await naTela() === '', 'só analógico em jogo');
+  await tap('#toque-zona', 31);   // (um toque no analógico não faz nada além de andar)
+  await p.js(`window.ecosModo = 'menu'; true`); await espera(400);
+  ok(await naTela() === 'a,b', 'escondido à mão + menu: A e B aparecem');
+  await p.js(`window.ecosModo = 'jogo'; true`); await espera(400);
+  await tap('#toque-mostrar', 32);
+  ok(await naTela() === 'a,b,itens,lb,pausa,rb,x,y', 'mostrar de novo');
 
   // 11. Tela cheia recusada pelo navegador: nada quebra.
   await p.js(`Element.prototype.requestFullscreen = () => Promise.reject(new Error('recusado')); true`);
