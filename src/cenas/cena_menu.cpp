@@ -19,6 +19,7 @@
 #include "cenas/ui.h"
 #include "cenas/ui_menus.h"
 #include "core/pixels.h"
+#include "core/versao.h"
 #include "plataforma/audio.h"
 #include "render/sprite.h"
 #include "render/texto.h"
@@ -464,6 +465,8 @@ void desenharPrincipal(const Jogo& jogo, Canvas& canvas) {
         const float w = larguraTexto(canvas, r.fontePequena, t);
         desenharTexto(canvas, r.fontePequena, LARGURA_LOGICA - 16 - w, ALTURA_LOGICA - 36, t, rgb(200, 220, 245));
     }
+    // A versão (Diego, 28/11): pequena no canto de baixo à esquerda, para saber em qual versão cada bug aconteceu.
+    desenharTexto(canvas, r.fontePequena, 10, ALTURA_LOGICA - 18, L"v" + paraWide(VERSAO_DO_JOGO), rgb(120, 116, 108));
     rodape(canvas, r, ajuda("↑↓ escolher · {CONFIRMAR} confirmar"));
 }
 

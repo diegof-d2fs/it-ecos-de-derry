@@ -332,10 +332,13 @@
     if (enviar.disabled) return;   // um envio por vez: sem e-mails repetidos por cliques seguidos
     enviar.disabled = true;
     estado.textContent = 'Enviando...';
+    // A versão do jogo vai no fim da mensagem (Diego, 28/11: saber em qual versão o bug aconteceu). Fica no
+    // texto, e não num campo novo, para não precisar mudar a Lambda; corta a mensagem para caber nos 5000.
+    const versao = `\n\nVersão do jogo: ${window.ecosVersao || 'desconhecida'}`;
     const body = {
       type: document.getElementById('feedback-tipo').value,
       title: document.getElementById('feedback-titulo').value.trim(),
-      message: document.getElementById('feedback-mensagem').value.trim(),
+      message: document.getElementById('feedback-mensagem').value.trim().slice(0, 5000 - versao.length) + versao,
       email: document.getElementById('feedback-email').value.trim(),
       apelido: document.getElementById('feedback-apelido').value
     };

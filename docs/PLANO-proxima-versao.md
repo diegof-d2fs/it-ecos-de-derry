@@ -732,7 +732,7 @@ publicado no meio do caminho; a Etapa 0 só prepara a AWS para guardar versões 
 
 | Ordem | Trabalho | Estimativa | Observação | Status |
 |---|---|---|---|---|
-| 0 | Versão e rollback (seção 33) | ½ dia | Antes de tudo: toda publicação depende dela | pendente |
+| 0 | Versão e rollback (seção 33) | ½ dia | Antes de tudo: toda publicação depende dela | em andamento: código e testes prontos em 28/11; falta a migração na AWS (com o ok do Diego) |
 | 1 | Parte C: diagnóstico confirmado e prompts do boneco palhaço e dos suspeitos | ½ dia | Correção rápida, que o jogador já percebe | pendente |
 | 2 | Parte B: pacote de prompts dos ratos e geração no Codex | 1 dia, mais a espera da aprovação | Pode rodar **em paralelo** com a Parte A enquanto o Diego aprova as imagens | pendente |
 | 3 | Parte A: controle na tela, menus por toque e tela cheia | 6 a 8 dias | Ver seção 10 | pendente |

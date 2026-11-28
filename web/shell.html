@@ -28,7 +28,7 @@
   [hidden] { display: none !important; }
   #acesso, #ranking, #feedback, #lore-fallback, #demos, #conflito, #conta { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center;
     justify-content: center; overflow: auto; padding: 24px; box-sizing: border-box;
-    background: linear-gradient(90deg, #04050aee, #04050ab8), url('menu.jpg') center / cover no-repeat;
+    background: linear-gradient(90deg, #04050aee, #04050ab8), url('menu.jpg?v=@ECOS_VERSAO@') center / cover no-repeat;
     color: #efe6d6; font-family: Georgia, 'Times New Roman', serif; }
   .painel-web { width: min(480px, 100%); max-height: 95vh; overflow: auto; padding: 28px;
     border: 1px solid #8c6b3d; background: #080a12ed; box-shadow: 0 20px 80px #000; text-align: center; }
@@ -184,7 +184,8 @@
   <div id="rodape">Teclado (WASD, J, K, L, Espaço) ou controle · F11 tela cheia ·
     <a href="https://github.com/diegof-d2fs/it-ecos-de-derry" target="_blank" rel="noopener">código no GitHub</a></div>
 </div>
-<script src="auth.js"></script>
+<script>window.ecosVersao = '@ECOS_VERSAO@';</script>
+<script src="auth.js?v=@ECOS_VERSAO@"></script>
 <script>
   const capa = document.getElementById('capa');
   const barra = document.querySelector('#barra div');
@@ -235,6 +236,9 @@
   };
   var Module = {
     canvas: document.getElementById('tela'),
+    // index.wasm e index.data com a versão no endereço: depois de publicar (ou de um rollback), nenhum navegador
+    // usa o arquivo de outra versão guardado no cache.
+    locateFile: (caminho, prefixo) => prefixo + caminho + '?v=' + window.ecosVersao,
     preRun: [() => {
       // MEMFS: convidado perde o progresso; conta baixa e envia o memory card via API.
       FS.mkdir('/saves');

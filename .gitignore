@@ -82,3 +82,4 @@ HANDOFF_CLAUDE.local.md
 PROMPT_CLAUDE.local.txt
 PROMPT_*.local.txt
 historico.local/
+web/tmp_publicar.*/

@@ -19,6 +19,17 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
+# ---------- versão do jogo (SemVer), fonte única: o arquivo VERSAO ----------
+# Ex.: 1.1.0 (publicada) ou 1.1.0-dev (em desenvolvimento; o tools/publicar_web.sh recusa publicar "-dev").
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/VERSAO")
+file(STRINGS "${CMAKE_SOURCE_DIR}/VERSAO" ECOS_VERSAO LIMIT_COUNT 1)
+string(STRIP "${ECOS_VERSAO}" ECOS_VERSAO)
+if(NOT ECOS_VERSAO MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+(-dev)?$")
+    message(FATAL_ERROR "VERSAO inválida: '${ECOS_VERSAO}' (esperado MAIOR.MENOR.CORRECAO, com -dev opcional).")
+endif()
+add_compile_definitions(ECOS_VERSAO="${ECOS_VERSAO}")
+message(STATUS "IT: Ecos de Derry ${ECOS_VERSAO}")
+
 set(PASTAS_REGRAS core mundo entidades combate jogo)
 set(PASTAS_APP plataforma render cenas)
 
@@ -56,8 +67,11 @@ if(EMSCRIPTEN)
         file(GLOB_RECURSE arquivos CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/${pasta}/*.cpp")
         list(APPEND WEB_SRC ${arquivos})
     endforeach()
+    # A página leva a versão (@ECOS_VERSAO@): vai no feedback e no "?v=" dos arquivos, para o navegador não
+    # misturar o index.html de uma versão com o .wasm guardado no cache da outra.
+    configure_file("${CMAKE_SOURCE_DIR}/web/shell.html" "${CMAKE_BINARY_DIR}/shell.html" @ONLY)
     add_executable(ecos_web ${WEB_SRC})
-    set_property(TARGET ecos_web APPEND PROPERTY LINK_DEPENDS "${CMAKE_SOURCE_DIR}/web/shell.html")
+    set_property(TARGET ecos_web APPEND PROPERTY LINK_DEPENDS "${CMAKE_BINARY_DIR}/shell.html")
     set_target_properties(ecos_web PROPERTIES OUTPUT_NAME "index" SUFFIX ".html")
     target_include_directories(ecos_web PRIVATE "${CMAKE_SOURCE_DIR}/third_party/stb")
     target_link_libraries(ecos_web PRIVATE regras)
@@ -66,7 +80,7 @@ if(EMSCRIPTEN)
     target_link_options(ecos_web PRIVATE
         -O3 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=268435456 -sMAXIMUM_MEMORY=2147483648 -sSTACK_SIZE=4194304
         -sENVIRONMENT=web -sFORCE_FILESYSTEM=1 -lidbfs.js "-sEXPORTED_RUNTIME_METHODS=['FS','addRunDependency','removeRunDependency']"
-        "SHELL:--shell-file ${CMAKE_SOURCE_DIR}/web/shell.html"
+        "SHELL:--shell-file ${CMAKE_BINARY_DIR}/shell.html"
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/assets/jogo_web@/assets/jogo_hd"
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/data@/data"
         "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/third_party/fontes@/fontes"
