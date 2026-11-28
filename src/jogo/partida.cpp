@@ -161,6 +161,9 @@ void iniciarOnda(EstadoPartida& p) {
         // Dificuldade (Fácil: chefes 12% mais fracos): vida e dano. As fases viram nas mesmas porcentagens.
         ini.hp = ini.hpMax = aplicarPorcentagem(ini.hp, p.ajustes.forcaChefes);
         ini.forcaPct = p.ajustes.forcaChefes;
+        // Mais ágeis (Diego, 28/11): andam mais rápido, esquivam mais e o Bill erra mais. Os avisos no chão não mudam.
+        ini.velocidadePct = p.ajustes.velocidadeChefes;
+        ini.agilidadePct = p.ajustes.velocidadeChefes;
         if (chefe == TipoInimigo::PennywiseIV) {   // o Covil no Difícil, um pouco mais justo (Diego, 24/11)
             ini.hp = ini.hpMax = aplicarPorcentagem(ini.hp, p.ajustes.forcaCovil);
             ini.forcaPct = aplicarPorcentagem(ini.forcaPct, p.ajustes.forcaCovil);
@@ -425,11 +428,20 @@ void golpeEmInimigo(EstadoPartida& p, Golpe& g, Inimigo& ini) {
     const Vec2 acima{ini.pes.x, ini.pes.y - par.alturaCorpo - 4.0f};
     // Eco "Mira firme" (Beverly): pontos a mais na chance de acerto dos golpes de Bill.
     const float mira = g.origem == ID_JOGADOR ? static_cast<float>(valorEco(p, EfeitoEco::MiraFirme)) : 0.0f;
-    if (g.rolaAcerto && !chance(p.rng, std::min(100.0f, chanceAcerto(g.focoAtacante, par.agilidade) + mira) / 100.0f)) {
+    // Agilidade acima de 100% (chefes, 28/11): a chance de o Bill ERRAR e a de o alvo esquivar crescem na mesma
+    // proporção. Com 100% a conta é a de sempre (os sorteios e o piloto ficam iguais). Na RECUPERAÇÃO (a janela de
+    // punição que o jogo anuncia) não há agilidade extra: quem esperou a hora certa é recompensado. Sem isso, na fase 3
+    // do Covil (o Pennywise IV só toma dano na recuperação) o piloto perdia janelas inteiras: 17 de 20 em vez de 20.
+    const int agilidadePct = ini.estado == EstadoIA::Recuperando ? 100 : ini.agilidadePct;
+    const float agil = static_cast<float>(agilidadePct) / 100.0f;
+    float acerto = std::min(100.0f, chanceAcerto(g.focoAtacante, par.agilidade) + mira);
+    if (agilidadePct != 100) acerto = std::max(0.0f, 100.0f - (100.0f - acerto) * agil);
+    if (g.rolaAcerto && !chance(p.rng, acerto / 100.0f)) {
         texto(p, acima, "Errou", TipoTexto::Errou);
         return;
     }
-    if (!g.terreno && !g.queima && chance(p.rng, chanceEsquiva(par.agilidade) / 100.0f)) {
+    const float esquiva = agilidadePct == 100 ? chanceEsquiva(par.agilidade) : std::min(100.0f, chanceEsquiva(par.agilidade) * agil);
+    if (!g.terreno && !g.queima && chance(p.rng, esquiva / 100.0f)) {
         texto(p, acima, "Esquivou", TipoTexto::Esquivou);
         return;
     }

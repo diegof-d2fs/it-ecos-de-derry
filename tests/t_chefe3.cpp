@@ -103,7 +103,8 @@ TESTE(chefe3_fase_2_some_e_volta_pela_porta) {
     const Conteudo c = conteudoReal();
     EstadoPartida p = naArena(c, 2);
     const ParametrosInimigo& par = parametrosDe(TipoInimigo::Leproso);
-    golpear(p, c, par.hp / 2 + par.armadura);
+    // Parte H (Diego, 28/11): os chefes nascem com 110% da vida da tabela no Normal; o teste mede pela vida do próprio chefe.
+    golpear(p, c, ((chefe(p) ? chefe(p)->hpMax : par.hp) + 1) / 2 + par.armadura);   // a metade, para cima
     Inimigo* ch = chefe(p);
     VERIFICAR(ch && ch->fase == 2 && std::string(nomeDoChefe(*ch)) == "Pennywise II");
     bool viu = false;

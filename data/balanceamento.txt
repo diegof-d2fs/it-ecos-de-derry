@@ -19,6 +19,8 @@ chance_moeda_abate_pct    =  65  55  45   # inimigo comum solta 1–3 moedas (ec
 # Pedido do Diego (23/11/2026): o Fácil mais gentil com os inimigos comuns e com os chefes.
 forca_inimigos_pct        =  90 100 100   # vida e dano dos inimigos comuns
 velocidade_inimigos_pct   =  95 100 100   # velocidade dos inimigos comuns
-forca_chefes_pct          =  88 100 100   # vida e dano dos chefes (as fases viram nas mesmas porcentagens)
+# Pedido do Diego (28/11/2026): todos os chefes 10% mais fortes e 10% mais ágeis, nas três dificuldades.
+forca_chefes_pct          =  97 110 110   # vida e dano dos chefes (as fases viram nas mesmas porcentagens)
+velocidade_chefes_pct     = 110 110 110   # movimento dos chefes; também esquiva e erro do Bill contra eles (avisos iguais)
 # Pedido do Diego (24/11/2026): o Covil um pouco mais justo no Difícil (o piloto vencia 18 de 30).
 forca_covil_pct           = 100 100  85   # vida e dano do Pennywise IV, por cima de forca_chefes

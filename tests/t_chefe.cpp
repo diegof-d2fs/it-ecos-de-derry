@@ -76,7 +76,9 @@ TESTE(chefe_arena_faz_a_mumia_surgir_e_fecha_as_portas) {
     VERIFICAR(arena.posChefe.col >= 0 && validarSala(arena).empty());
     EstadoPartida p = naArena(c, 1);
     Inimigo* ch = chefe(p);
-    VERIFICAR(ch && ch->tipo == TipoInimigo::Mumia && ch->hp == parametrosDe(TipoInimigo::Mumia).hp && ch->fase == 1);
+    // Parte H (Diego, 28/11): os chefes nascem com 110% da vida da tabela no Normal; o teste mede pela vida do próprio chefe.
+    VERIFICAR(ch && ch->tipo == TipoInimigo::Mumia && ch->hpMax == aplicarPorcentagem(parametrosDe(TipoInimigo::Mumia).hp, 110) &&
+              ch->hp == ch->hpMax && ch->fase == 1);
     if (!ch) return;
     const Celula onde = celulaDe(ch->pes);
     VERIFICAR(onde.col == arena.posChefe.col && onde.lin == arena.posChefe.lin);
@@ -141,7 +143,8 @@ TESTE(chefe_fase_2_a_metade_da_vida) {
     if (!ch) return;
     for (int q = 0; q < 110; ++q) atualizarPartida(p, c, EstadoEntrada{}, DT);   // termina de surgir (1,6 s)
     const ParametrosInimigo& par = parametrosDe(TipoInimigo::Mumia);
-    golpear(p, c, *chefe(p), par.hp / 2 + par.armadura);   // exatamente a metade (a armadura desconta)
+    // Parte H (Diego, 28/11): os chefes nascem com 110% da vida da tabela no Normal; o teste mede pela vida do próprio chefe.
+    golpear(p, c, *chefe(p), (chefe(p)->hpMax + 1) / 2 + par.armadura);   // a metade, arredondada para cima (a armadura desconta)
     ch = chefe(p);
     VERIFICAR(ch && ch->fase == 2 && ch->transicao > 0.0f && std::string(nomeDoChefe(*ch)) == "Pennywise I");
     for (const Aviso& a : p.avisos) VERIFICAR(a.golpe.origem != ch->id);   // ataques em curso cancelados

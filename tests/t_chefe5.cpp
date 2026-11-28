@@ -248,7 +248,8 @@ TESTE(chefes_modo_defesa_comeca_no_pennywise) {
         for (int q = 0; q < 60 * 5; ++q) passo(p, c);
         Inimigo* ch = chefe(p);
         VERIFICAR(ch && ch->fase == 2 && std::string(nomeDoChefe(*ch)) == nomes[k]);
-        if (ch) VERIFICAR(ch->hp <= parametrosDe(ch->tipo).hp / 2);
+        // Parte H (Diego, 28/11): os chefes nascem com 110% da vida da tabela no Normal; o teste mede pela vida do próprio chefe.
+        if (ch) VERIFICAR(ch->hp <= ch->hpMax / 2);
     }
 }
 

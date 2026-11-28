@@ -91,6 +91,7 @@ struct Inimigo {
     float aliado = 0.0f;          // > 0: Eco lendário "Imitação" (Richie): luta do lado de Bill por estes segundos
     int hpMax = 0;                // vida cheia DESTE inimigo (tabela × bioma × elite × dificuldade): fases e barra
     int velocidadePct = 100;      // % da velocidade da tabela (o Fácil deixa os comuns 5% mais lentos)
+    int agilidadePct = 100;       // % da agilidade: esquiva e chance de o Bill errar (chefes 110%, Diego 28/11)
 };
 
 // Padrão de ataque de chefe: DADOS (SDD §3.4). A máquina de estados é uma só para todos.

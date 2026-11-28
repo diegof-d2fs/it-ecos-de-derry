@@ -29,6 +29,7 @@ const CampoBalanceamento CAMPOS[] = {
     {"velocidade_inimigos_pct", &ParametrosDificuldade::velocidadeInimigos},
     {"forca_chefes_pct", &ParametrosDificuldade::forcaChefes},
     {"forca_covil_pct", &ParametrosDificuldade::forcaCovil},
+    {"velocidade_chefes_pct", &ParametrosDificuldade::velocidadeChefes},
 };
 
 const char* const NOMES[TOTAL_DIFICULDADES] = {"Fácil", "Normal", "Difícil"};
@@ -45,12 +46,13 @@ std::string aparar(const std::string& s) {
 
 TabelaDificuldade tabelaDificuldadePadrao() {
     TabelaDificuldade t;
-    //                orc  fortes elite drop kit roubo armad crit dano secreta pactos D  moeda forca veloc chefes covil
+    //                orc  fortes elite drop kit roubo armad crit dano secreta pactos D  moeda forca veloc chefes covil velChefes
+    // Chefes (Diego, 28/11): 10% mais fortes (88/100/100 → 97/110/110) e 10% mais ágeis (velChefes 110) em tudo.
     constexpr int N = static_cast<int>(sizeof CAMPOS / sizeof CAMPOS[0]);
     const int v[TOTAL_DIFICULDADES][N] = {
-        {75, 50, 0, 22, 150, 25, 30, 0, 80, 80, 1, 75, 65, 90, 95, 88, 100},          // Fácil
-        {100, 100, 10, 15, 100, 50, 60, 3, 100, 60, 0, 100, 55, 100, 100, 100, 100},  // Normal
-        {130, 160, 25, 10, 70, 80, 100, 6, 125, 45, 0, 150, 45, 100, 100, 100, 85},  // Difícil
+        {75, 50, 0, 22, 150, 25, 30, 0, 80, 80, 1, 75, 65, 90, 95, 97, 100, 110},          // Fácil
+        {100, 100, 10, 15, 100, 50, 60, 3, 100, 60, 0, 100, 55, 100, 100, 110, 100, 110},  // Normal
+        {130, 160, 25, 10, 70, 80, 100, 6, 125, 45, 0, 150, 45, 100, 100, 110, 85, 110},  // Difícil
     };
     for (int d = 0; d < TOTAL_DIFICULDADES; ++d) {
         for (int k = 0; k < N; ++k) t.niveis[static_cast<std::size_t>(d)].*CAMPOS[k].campo = v[d][k];

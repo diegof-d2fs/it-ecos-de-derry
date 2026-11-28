@@ -34,6 +34,7 @@ struct ParametrosDificuldade {
     int forcaChefes = 100;          // % da vida e do dano dos chefes
     // Pedido do Diego (24/11): "deixe um pouco mais justo" o Covil no Difícil (o piloto vencia 18 de 30).
     int forcaCovil = 100;           // % da vida e do dano do Pennywise IV, por cima de forcaChefes
+    int velocidadeChefes = 100;     // % da velocidade e da agilidade dos chefes (Diego, 28/11: 10% mais ágeis em tudo)
 };
 
 struct TabelaDificuldade {

@@ -207,9 +207,46 @@ TESTE(dificuldade_facil_enfraquece_comuns_e_chefes) {
         return p.inimigos.empty() ? Inimigo{} : p.inimigos.front();
     };
     const Inimigo chefeFacil = primeiro("b1_chefe", Dificuldade::Facil), chefeNormal = primeiro("b1_chefe", Dificuldade::Normal);
-    VERIFICAR(chefeNormal.hpMax == parametrosDe(TipoInimigo::Mumia).hp);
-    VERIFICAR(chefeFacil.hpMax == parametrosDe(TipoInimigo::Mumia).hp * 88 / 100 && chefeFacil.forcaPct == 88);
+    // Especificação mudada pelo Diego em 28/11 (Parte H do plano): os chefes ficaram 10% mais fortes em tudo (o Fácil
+    // de 88% para 97%, o Normal e o Difícil de 100% para 110%). O Fácil continua mais fraco que o Normal.
+    VERIFICAR(chefeNormal.hpMax == aplicarPorcentagem(parametrosDe(TipoInimigo::Mumia).hp, 110) && chefeNormal.forcaPct == 110);
+    VERIFICAR(chefeFacil.hpMax == aplicarPorcentagem(parametrosDe(TipoInimigo::Mumia).hp, 97) && chefeFacil.forcaPct == 97);
+    VERIFICAR(chefeFacil.hpMax < chefeNormal.hpMax);
     const Inimigo comumFacil = primeiro("b1_c01", Dificuldade::Facil), comumNormal = primeiro("b1_c01", Dificuldade::Normal);
     VERIFICAR(comumFacil.velocidadePct == 95 && comumNormal.velocidadePct == 100);
     VERIFICAR(comumFacil.forcaPct == 90 && comumNormal.forcaPct == 100);   // bioma 1: escala 100%
+}
+
+// Parte H (Diego, 28/11): todos os chefes 10% mais fortes e 10% mais ágeis, nas três dificuldades; os comuns não mudam.
+TESTE(dificuldade_chefes_dez_por_cento_mais_fortes_e_ageis) {
+    std::string texto, erro;
+    VERIFICAR(lerArquivoTexto(std::filesystem::path(ECOS_PASTA_DADOS) / "data/balanceamento.txt", texto));
+    TabelaDificuldade lida;
+    VERIFICAR(lerBalanceamento(texto, lida, erro));
+    const TabelaDificuldade padrao = tabelaDificuldadePadrao();
+    const int forca[] = {97, 110, 110};
+    for (int d = 0; d < TOTAL_DIFICULDADES; ++d) {
+        const ParametrosDificuldade& a = lida.niveis[static_cast<std::size_t>(d)];
+        VERIFICAR(a.forcaChefes == forca[d] && a.velocidadeChefes == 110);
+        VERIFICAR(padrao.niveis[static_cast<std::size_t>(d)].forcaChefes == a.forcaChefes &&
+                  padrao.niveis[static_cast<std::size_t>(d)].velocidadeChefes == a.velocidadeChefes);
+    }
+    Conteudo c;
+    carregarSalas(std::filesystem::path(ECOS_PASTA_DADOS) / "data/salas", c.salas, erro);
+    c.dificuldades = lida;
+    int chefe = -1, comum = -1;
+    for (int i = 0; i < static_cast<int>(c.salas.size()); ++i) {
+        if (c.salas[static_cast<std::size_t>(i)].id == "b1_chefe") chefe = i;
+        if (c.salas[static_cast<std::size_t>(i)].id == "b1_c01") comum = i;
+    }
+    for (int d = 0; d < TOTAL_DIFICULDADES; ++d) {
+        EstadoPartida p;
+        iniciarPartida(p, c, 3, chefe, static_cast<Dificuldade>(d));
+        for (int q = 0; q < 600 && p.inimigos.empty(); ++q) atualizarPartida(p, c, EstadoEntrada{}, DT);
+        VERIFICAR(!p.inimigos.empty() && p.inimigos.front().velocidadePct == 110 && p.inimigos.front().agilidadePct == 110);
+        EstadoPartida q;
+        iniciarPartida(q, c, 3, comum, static_cast<Dificuldade>(d));
+        for (int k = 0; k < 600 && q.inimigos.empty(); ++k) atualizarPartida(q, c, EstadoEntrada{}, DT);
+        VERIFICAR(!q.inimigos.empty() && q.inimigos.front().agilidadePct == 100);   // os comuns ficam como estavam
+    }
 }
