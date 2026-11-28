@@ -741,7 +741,7 @@ publicado no meio do caminho; a Etapa 0 só prepara a AWS para guardar versões 
 | 2 | Parte B: pacote de prompts dos ratos e geração no Codex | 1 dia, mais a espera da aprovação | Pode rodar **em paralelo** com a Parte A enquanto o Diego aprova as imagens | feita em 28/11 (16 assets gerados, conferidos e aprovados pelo Diego) |
 | 3 | Parte A: controle na tela, menus por toque e tela cheia | 6 a 8 dias | Ver seção 10 | código feito em 28/11 (controle na tela, menus por toque nas duas levas, curva do dedo, modo app, tela acesa, avisos); falta o teste do Diego no celular (roteiro de 28/11) e os textos da seção 9 no README e na wiki (etapa 6) |
 | 4 | Partes B, C e F: código (8 direções, formas, poderes, evolução, piloto, dano pelo chão, sons agrupados) | 4 a 5 dias | Depois das imagens aprovadas | Parte F feita em 28/11 (adiantada enquanto o Codex gerava os ratos); B e C pendentes |
-| 4b | Parte H: chefes 10% mais fortes e 10% mais ágeis (seção 36) | ½ dia | Antes do balanceamento | pendente (interpretação aprovada em 28/11) |
+| 4b | Parte H: chefes 10% mais fortes e 10% mais ágeis (seção 36) | ½ dia | Antes do balanceamento | feita em 28/11 (commit da Parte H; Covil 10/10 no teste, 19/20 em 20 seeds) |
 | 5 | Balanceamento com o piloto e testes | 1 a 2 dias | | pendente |
 | 6 | Wiki, README, CHANGELOG, publicação da v1.1.0 na AWS, novo `.exe`, tag `v1.1.0` | ½ dia | | pendente |
 | 3b | Parte G: o mapa (Derry, bioma, sala), pacote v14 de imagens | 3 a 4 dias, mais a aprovação | Depois dos menus por toque | pendente |
@@ -1061,6 +1061,12 @@ separada (H1), porque mexe no ritmo de todos os padrões.
   compensar qualquer coisa.
 
 **Decidido pelo Diego (28/11):** a interpretação acima está aprovada; H1 fica como recomendado, isto é, os chefes **não** passam a atacar mais vezes (recargas e avisos iguais).
+
+**Feito em 28/11:** a agilidade extra vale como esquiva e erro do Bill **fora da recuperação** (a janela de punição anunciada
+não ganha agilidade extra). Medido no Covil com o piloto: linha de base 20/20 em 20 seeds; só a força 20/20; força +
+velocidade 20/20; com a esquiva extra também na janela, 17/20 (o Pennywise IV da fase 3 só toma dano na janela); com a
+regra da janela, 19/20 (uma derrota com o chefe a 1%) e 10/10 nas seeds do teste. Os 4 testes de chefe que fixavam a vida
+da tabela passaram a medir pela vida do próprio chefe (ok do Diego).
 
 ---
 
