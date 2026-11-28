@@ -117,6 +117,42 @@ try {
   ok(await p.ate(`window.ecosCenaTopo === 'sala'`, 8000), '‹ Voltar sai do memory card');
   await tocarJogo(320, 10 + 46 + 22);   // Continuar
   ok(await p.ate(`window.ecosModo === 'jogo' && window.ecosToque.estado().visivel`, 8000), 'Continuar: de volta ao jogo, com o controle na tela');
+
+  // ---- 3. Segunda leva: inventário, abandonar → resultado → menu, menu do Assistir ----
+  await espera(1500);
+  await tocarElemento('.tb-itens');
+  ok(await p.ate(`window.ecosModo === 'toque'`, 8000), 'inventário aceita toque');
+  await tocarJogo(112 + 104 * 4 + 50, 22);   // aba Ficha
+  await p.foto('menu_toque_inventario_ficha.png');
+  await tocarJogo(112 + 50, 22);             // aba Itens
+  await tocarJogo(301, 46 + 44 + 15);        // o 1º item: escolhe
+  await tocarJogo(301, 46 + 44 + 15);        // de novo: usa (sem kit: só o aviso)
+  await p.foto('menu_toque_inventario_itens.png');
+  await tocarJogo(58, 28);                   // ‹ Voltar
+  ok(await p.ate(`window.ecosModo === 'jogo' && window.ecosToque.estado().visivel`, 8000), 'inventário fecha pelo ‹ Voltar');
+
+  await tocarElemento('.tb-pausa');
+  ok(await p.ate(`window.ecosModo === 'toque'`, 8000), 'pausa de novo');
+  await tocarJogo(320, 10 + 46 + 44 * 4 + 22);   // Abandonar a tentativa
+  await tocarJogo(180 + 120 + 16 + 52 - 60, 120 + 44 + 22);   // Sim (cx = 200: zona {216, 164, 104, 44})
+  ok(await p.ate(`window.ecosModo === 'toque' && window.ecosCena === 'jogo'`, 8000), 'resultado da tentativa aceita toque');
+  await espera(1200);
+  await p.foto('menu_toque_resultado.png');
+  await tocarJogo(58, 23);                   // ‹ Menu
+  ok(await p.ate(`window.ecosTelaMenu === 'principal' && window.ecosCena === 'menu'`, 10000), 'resultado: ‹ Menu volta ao menu inicial');
+
+  await tocarJogo(...itemDaGrade(2));       // Assistir o computador jogar
+  ok((await estado()).tela === 'dificuldade', 'Assistir leva à dificuldade');
+  await tocarJogo(320, 180);
+  ok(await p.ate(`window.ecosCenaTopo === 'sala' && window.ecosToque.estado().visivel`, 20000), 'o computador começa a jogar');
+  // O cartão do bioma aparece no começo (aceita toque: tocar pula). Espera o jogo de verdade, com o controle na tela.
+  await espera(4000);
+  ok(await p.ate(`window.ecosModo === 'jogo' && window.ecosToque.estado().visivel`, 15000), 'cartão do bioma passou');
+  await tocarElemento('.tb-pausa');
+  ok(await p.ate(`window.ecosModo === 'toque'`, 8000), 'menu do Assistir aceita toque');
+  await p.foto('menu_toque_assistir.png');
+  await tocarJogo(320, 70 + 52 + 44 * 2 + 22);   // Voltar ao menu
+  ok(await p.ate(`window.ecosCena === 'menu'`, 10000), 'Assistir: Voltar ao menu pelo toque');
 } catch (err) { console.log('ERRO', err.message); erro(); }
 ok(p.erros.length === 0, 'sem exceções nem diálogos na página' + (p.erros.length ? ': ' + p.erros.join(' | ') : ''));
 console.log(falhas() ? `${falhas()} falha(s)` : 'TUDO OK');

@@ -152,28 +152,18 @@ try {
   const naTela = async () => (await estado()).botoesNaTela.slice().sort().join(',');
   ok(await naTela() === 'a,b,itens,lb,pausa,rb,x,y', `em jogo: todos os botões (${await naTela()})`);
   await tap('.tb-pausa', 11);
-  ok(await p.ate(`window.ecosToque.estado().modo === 'menu'`, 5000), 'pausa: modo menu');
-  e = await estado();
-  ok(await naTela() === 'a,b' && e.rotulos.a === 'Confirmar' && e.rotulos.b === 'Voltar',
-     `pausa: só A "Confirmar" e B "Voltar" (${await naTela()}; ${e.rotulos.a}/${e.rotulos.b})`);
+  // Desde a 1ª leva dos menus por toque (28/11), a pausa aceita o dedo: o controle da tela some nela (regra do Diego:
+  // "pode sumir em qualquer menu, desde que os botões aceitem o dedo"). O caminho Pausa → memory card só com o dedo
+  // está em qa_menus_toque.mjs.
+  ok(await p.ate(`window.ecosToque.estado().modo !== undefined && window.ecosModo === 'toque'`, 5000), 'pausa: aceita toque');
+  ok(!(await estado()).visivel, 'pausa: o controle da tela some');
   await p.foto('toque_pausa_667.png');
-  for (let k = 0; k < 3; k++) {   // desce 3 itens com o analógico: Continuar, Inventário, Ficha, [Salvar jogo]
-    await tocar('touchStart', [[150, 250, 12]]);
-    for (let m = 1; m <= 4; m++) { await tocar('touchMove', [[150, 250 + m * 16, 12]]); await espera(40); }
-    await espera(450); await tocar('touchEnd', []); await espera(450);
-  }
-  await tap('.tb-a', 13);
-  ok(await p.ate(`window.ecosToque.estado().topo === 'cartao'`, 8000), 'pela tela: Pausa → Salvar jogo abriu o memory card');
-  await p.foto('toque_memory_card_667.png');
+  const [cx, cy] = await p.js(`(() => { const c = document.getElementById('tela'); const r = c.getBoundingClientRect();
+    const k = Math.min(r.width / c.width, r.height / c.height), w = c.width * k, h = c.height * k;
+    return [Math.round(r.left + (r.width - w) / 2 + 320 / 640 * w), Math.round(r.top + (r.height - h) / 2 + 78 / 360 * h)]; })()`);
+  await tocar('touchStart', [[cx, cy, 40]]); await espera(450); await tocar('touchEnd', []); await espera(900);   // Continuar
   e = await estado();
-  ok(e.visivel && e.cena === 'jogo', 'no memory card o controle continua (não fica preso)');
-  ok(e.modo === 'cartao' && await naTela() === 'a,b,rb' && e.rotulos.rb === 'Apagar',
-     `memory card: A, B e RB "Apagar" (${await naTela()}; RB ${e.rotulos.rb})`);
-  for (let k = 0; k < 4 && (await estado()).topo === 'cartao'; k++) await tap('.tb-b', 14 + k);
-  ok((await estado()).topo === 'sala', 'B do controle da tela sai do memory card');
-  for (let k = 0; k < 3 && (await estado()).modo !== 'jogo'; k++) await tap('.tb-b', 20 + k);   // fecha a pausa
-  e = await estado();
-  ok(e.modo === 'jogo' && await naTela() === 'a,b,itens,lb,pausa,rb,x,y' && e.rotulos.a === 'Dash',
+  ok(e.visivel && e.modo === 'jogo' && await naTela() === 'a,b,itens,lb,pausa,rb,x,y' && e.rotulos.a === 'Dash',
      `de volta ao jogo: todos os botões e A "Dash" (${await naTela()})`);
   // Botões escondidos com o × e uma pausa aberta: o A e o B aparecem mesmo assim (ninguém fica preso).
   await tap('#toque-esconder', 30);

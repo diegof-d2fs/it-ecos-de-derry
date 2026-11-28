@@ -13,6 +13,14 @@
   const loreFallback = document.getElementById('lore-fallback');
   const conflitoPainel = document.getElementById('conflito');
   const status = document.getElementById('save-status');
+  // O aviso do canto (conta, memory card) some sozinho 6 s depois da última mudança (28/11: no celular, fixo, ele cobria
+  // as abas do inventário e os botões do resultado). Volta a cada mensagem nova; "Salvando..." fica até mudar.
+  let apagarStatus = null;
+  new MutationObserver(() => {
+    status.classList.remove('apagado');
+    clearTimeout(apagarStatus);
+    if (!/Salvando/.test(status.textContent)) apagarStatus = setTimeout(() => status.classList.add('apagado'), 6000);
+  }).observe(status, {childList: true, characterData: true, subtree: true});
   let config = null, tokens = null, fs = null, version = null, ultimo = null;
   let modo = null, ocupada = false, concluido = null;
   let jogandoAntes = false;

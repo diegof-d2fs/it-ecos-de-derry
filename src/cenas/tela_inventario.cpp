@@ -7,6 +7,7 @@
 
 #include "cenas/ui.h"
 #include "cenas/ui_menus.h"
+#include "core/toque.h"
 #include "jogo/companheiro.h"
 #include "jogo/ecos.h"
 #include "render/sprite.h"
@@ -20,6 +21,13 @@ constexpr std::uint32_t COR_FRACA = rgb(128, 122, 112);
 
 // Áreas fixas da tela do inventário (lógicas, 640 × 360).
 constexpr float ABA_X = 40, ABA_Y = 8, ABA_W = 112, ABA_H = 30;
+// Toque (28/11): o Jogo da tela que está sendo desenhada (para registrar zonas) e se ela está no modo toque. No toque
+// as abas ficam um pouco mais estreitas e à direita, para o "‹ Voltar" caber no canto.
+const Jogo* jogoDoToque = nullptr;
+bool emToque() { return jogoDoToque && mostrarToque(*jogoDoToque); }
+void zona(Retangulo a, int id) { if (jogoDoToque) registrarZona(*jogoDoToque, a, id); }
+float abaX() { return emToque() ? 112.0f : ABA_X; }
+float abaW() { return emToque() ? 104.0f : ABA_W; }
 constexpr float ESQ_X = 14, ESQ_Y = 46, ESQ_W = 172, ESQ_H = 284;
 constexpr float MEIO_X = 194, MEIO_W = 214;
 constexpr float DIR_X = 416, DIR_W = 210;
@@ -90,8 +98,9 @@ void painelDoBill(Canvas& canvas, const Recursos& r, const EstadoPartida& p, flo
 // ---------- abas no alto ----------
 void abas(Canvas& canvas, const Recursos& r, const EstadoPartida& p) {
     for (int a = 0; a < TOTAL_ABAS; ++a) {
-        abaOrnada(canvas, r, ABA_X + ABA_W * static_cast<float>(a), ABA_Y, ABA_W - 4.0f, ABA_H, static_cast<int>(p.aba) == a, a,
+        abaOrnada(canvas, r, abaX() + abaW() * static_cast<float>(a), ABA_Y, abaW() - 4.0f, ABA_H, static_cast<int>(p.aba) == a, a,
                   paraWide(nomeAba(static_cast<AbaInventario>(a))));
+        zona({abaX() + abaW() * static_cast<float>(a), 0, abaW() - 4.0f, TOQUE_ALTURA_MINIMA}, 200 + a);
     }
 }
 
@@ -114,8 +123,10 @@ void abaItens(Canvas& canvas, const Recursos& r, const EstadoPartida& p, float t
         const TipoItem it = ITENS_USAVEIS[i];
         const int q = quantidadeDe(b, p.inventario, it);
         const bool sel = p.cursor == i;
-        const float ly = CORPO_Y + 44.0f + 38.0f * static_cast<float>(i);
+        const float passo = emToque() ? TOQUE_ALTURA_MINIMA : 38.0f;
+        const float ly = CORPO_Y + 44.0f + passo * static_cast<float>(i);
         placaDeLinha(canvas, r, MEIO_X + 10.0f, ly, MEIO_W - 20.0f, 30.0f, sel);
+        zona({MEIO_X + 10.0f, ly - (passo - 30.0f) / 2.0f, MEIO_W - 20.0f, passo}, i);
         iconeAmpliado(canvas, r, it, MEIO_X + 34.0f, ly + 5.0f, 20.0f, q > 0 ? 255 : 90);   // depois da seta da placa
         desenharTexto(canvas, r.fontePequena, MEIO_X + 60.0f, ly + 8.0f, paraWide(definicaoDe(it).nome),
                       q == 0 ? COR_FRACA : (sel ? rgb(255, 240, 200) : COR_UI_TEXTO));
@@ -344,7 +355,8 @@ void polaroide(Canvas& canvas, const Recursos& r, int i, float x, float y, float
 
 }  // namespace
 
-void desenharTelaInventario(Canvas& canvas, const Recursos& r, const EstadoPartida& p, float tempo) {
+void desenharTelaInventario(const Jogo& jogo, Canvas& canvas, const Recursos& r, const EstadoPartida& p, float tempo) {
+    jogoDoToque = &jogo;
     fundoDeMenu(canvas, r, "tela_fundo_mochila", 70);
     abas(canvas, r, p);
     painelDoBill(canvas, r, p, tempo);
@@ -363,10 +375,22 @@ void desenharTelaInventario(Canvas& canvas, const Recursos& r, const EstadoParti
     }
     retanguloAlpha(canvas, 0, ALTURA_LOGICA - 24.0f, LARGURA_LOGICA, 24.0f, rgb(4, 5, 10), 200);
     desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, ALTURA_LOGICA - 19.0f,
-                              ajuda("← → abas · ↑↓ escolher · {CONFIRMAR} usar · {INVENTARIO} ou {VOLTAR} fechar"), rgb(190, 184, 170));
+                              ajudaOuToque(jogo, "← → abas · ↑↓ escolher · {CONFIRMAR} usar · {INVENTARIO} ou {VOLTAR} fechar",
+                                           p.aba == AbaInventario::Itens ? L"Toque numa aba; toque num item e toque de novo para usar"
+                                                                         : L"Toque numa aba para trocar"),
+                              rgb(190, 184, 170));
+    if (emToque()) {
+        botaoVoltarDeToque(jogo, canvas);
+        if (p.aba == AbaInventario::Ficha && p.bill.progresso.pontosPendentes > 0)
+            botaoDeToque(jogo, canvas, {MEIO_X + 17.0f, CORPO_Y + CORPO_H - 50.0f, MEIO_W - 34.0f, TOQUE_ALTURA_MINIMA},
+                         L"Distribuir pontos", 0);
+    }
+    jogoDoToque = nullptr;
 }
 
-void desenharTelaNivel(Canvas& canvas, const Recursos& r, const EstadoPartida& p, float tempo) {
+void desenharTelaNivel(const Jogo& jogo, Canvas& canvas, const Recursos& r, const EstadoPartida& p, float tempo) {
+    jogoDoToque = &jogo;
+    const float passoNivel = emToque() ? TOQUE_ALTURA_MINIMA : 42.0f;
     const Jogador& b = p.bill;
     retanguloAlpha(canvas, 0, 0, LARGURA_LOGICA, ALTURA_LOGICA, rgb(4, 5, 10), 150);
     const float w = 380.0f, h = 236.0f, x = (LARGURA_LOGICA - w) / 2.0f, y = 62.0f;
@@ -376,7 +400,8 @@ void desenharTelaNivel(Canvas& canvas, const Recursos& r, const EstadoPartida& p
                   b.progresso.pontosPendentes == 1 ? L"" : L"s");
     tituloDeSecao(canvas, r, LARGURA_LOGICA / 2.0f, y + 14.0f, w - 100.0f, t);
     for (int i = 0; i < TOTAL_ATRIBUTOS; ++i) {
-        const float ly = y + 46.0f + 42.0f * static_cast<float>(i);
+        const float ly = y + 46.0f + passoNivel * static_cast<float>(i);
+        zona({x + 14.0f, ly - (passoNivel - 34.0f) / 2.0f, w - 28.0f, passoNivel}, i);
         const bool sel = i == p.cursor;
         if (sel) brilhoDeSelecao(canvas, x + w / 2.0f, ly + 17.0f, w * 0.45f, 22.0f, tempo);
         placaDeLinha(canvas, r, x + 14.0f, ly, w - 28.0f, 34.0f, sel);
@@ -399,11 +424,15 @@ void desenharTelaNivel(Canvas& canvas, const Recursos& r, const EstadoPartida& p
         }
         textoADireita(canvas, r.fontePequena, x + w - 26.0f, ly + 11.0f, t, sel ? rgb(160, 235, 170) : COR_FRACA);
     }
-    desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, y + h - 22.0f,
-                              ajuda("↑↓ escolher · {CONFIRMAR} aplicar · {FICHA} guardar para depois"), rgb(190, 184, 170));
+    desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, emToque() ? y + h - 12.0f : y + h - 22.0f,
+                              ajudaOuToque(jogo, "↑↓ escolher · {CONFIRMAR} aplicar · {FICHA} guardar para depois",
+                                           L"Toque num atributo e toque de novo para aplicar"), rgb(190, 184, 170));
+    if (emToque()) botaoDeToque(jogo, canvas, {8, 6, 170, TOQUE_ALTURA_MINIMA}, L"‹ Guardar para depois", ID_TOQUE_VOLTAR);
+    jogoDoToque = nullptr;
 }
 
-void desenharTelaMural(Canvas& canvas, const Recursos& r, const EstadoPartida& p, const Perfil& pf, float tempo) {
+void desenharTelaMural(const Jogo& jogo, Canvas& canvas, const Recursos& r, const EstadoPartida& p, const Perfil& pf, float tempo) {
+    jogoDoToque = &jogo;
     fundoDeMenu(canvas, r, "tela_mural_cortica", 60);
     // Cabeçalho: o título num bilhete e as Lembranças.
     retanguloAlpha(canvas, 0, 0, LARGURA_LOGICA, 34.0f, rgb(6, 6, 10), 170);
@@ -430,6 +459,7 @@ void desenharTelaMural(Canvas& canvas, const Recursos& r, const EstadoPartida& p
         const int nivel = pf.talentos[static_cast<std::size_t>(i)];
         const bool sel = p.cursor == i;
         const Vec2 pos = posicaoNoMural(i);
+        zona({pos.x - 4.0f, pos.y - 2.0f, POLA_W + 8.0f, POLA_H + 24.0f}, i);
         const int estado = !d.disponivel ? 0 : nivel > 0 ? 2 : sel ? 3 : 1;
         const float escala = sel ? 1.12f : 1.0f;
         const float x = pos.x - (escala - 1.0f) * POLA_W / 2.0f, y = pos.y - (escala - 1.0f) * POLA_H / 2.0f;
@@ -477,4 +507,6 @@ void desenharTelaMural(Canvas& canvas, const Recursos& r, const EstadoPartida& p
     retanguloAlpha(canvas, 0, ALTURA_LOGICA - 24.0f, LARGURA_LOGICA, 24.0f, rgb(4, 5, 10), 200);
     desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, ALTURA_LOGICA - 19.0f,
                               ajuda("↑↓ ← → escolher · {CONFIRMAR} comprar o próximo nível · {VOLTAR} fechar"), rgb(190, 184, 170));
+    if (emToque()) botaoDeToque(jogo, canvas, {300, 0, 104, TOQUE_ALTURA_MINIMA}, L"‹ Voltar", ID_TOQUE_VOLTAR);
+    jogoDoToque = nullptr;
 }

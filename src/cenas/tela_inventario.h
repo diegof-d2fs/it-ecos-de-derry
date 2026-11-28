@@ -14,9 +14,11 @@
 #include "render/canvas.h"
 #include "render/recursos.h"
 
-void desenharTelaInventario(Canvas& canvas, const Recursos& r, const EstadoPartida& p, float tempo);
-void desenharTelaNivel(Canvas& canvas, const Recursos& r, const EstadoPartida& p, float tempo);
-void desenharTelaMural(Canvas& canvas, const Recursos& r, const EstadoPartida& p, const Perfil& pf, float tempo);
+struct Jogo;
+// O Jogo só para o toque (zonas e botões de toque; no .exe nada muda).
+void desenharTelaInventario(const Jogo& jogo, Canvas& canvas, const Recursos& r, const EstadoPartida& p, float tempo);
+void desenharTelaNivel(const Jogo& jogo, Canvas& canvas, const Recursos& r, const EstadoPartida& p, float tempo);
+void desenharTelaMural(const Jogo& jogo, Canvas& canvas, const Recursos& r, const EstadoPartida& p, const Perfil& pf, float tempo);
 
 // Grade do Mural: o talento i fica na coluna i / 3 e na linha i % 3 (↑↓ andam na coluna, ← → trocam de coluna).
 constexpr int COLUNAS_MURAL = 3;

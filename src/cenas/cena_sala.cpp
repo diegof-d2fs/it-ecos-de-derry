@@ -1120,15 +1120,19 @@ void desenharPortasDaTentativa(Canvas& canvas, const Recursos& r, const EstadoPa
 
 const wchar_t* const OPCOES_ASSISTIR[TOTAL_OPCOES_ASSISTIR] = {L"Continuar assistindo", L"Assumir o controle", L"Voltar ao menu"};
 
-void desenharMenuAssistir(Canvas& canvas, const Recursos& r, int cursor) {
+void desenharMenuAssistir(const Jogo& jogo, Canvas& canvas, const Recursos& r, int cursor) {
     retanguloAlpha(canvas, 0, 0, LARGURA_LOGICA, ALTURA_LOGICA, rgb(0, 0, 0), 140);
-    const float x = LARGURA_LOGICA / 2.0f - 130, y = 96;
-    painel(canvas, x, y, 260, 150);
+    const bool toque = mostrarToque(jogo);
+    const float x = LARGURA_LOGICA / 2.0f - 130, y = toque ? 70.0f : 96.0f, passo = toque ? TOQUE_ALTURA_MINIMA : 26.0f;
+    painel(canvas, x, y, 260, toque ? 210.0f : 150.0f);
     desenharTextoCentralizado(canvas, r.fonteGrande, LARGURA_LOGICA / 2.0f, y + 6, L"Assistindo", rgb(255, 228, 150));
-    for (int i = 0; i < TOTAL_OPCOES_ASSISTIR; ++i)
-        linhaMenu(canvas, r, x + 14, y + 52 + 26.0f * static_cast<float>(i), 232, OPCOES_ASSISTIR[i], cursor == i);
-    desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, y + 132,
-                              ajuda("{CONFIRMAR} escolher · {VOLTAR} continuar"), rgb(150, 146, 136));
+    for (int i = 0; i < TOTAL_OPCOES_ASSISTIR; ++i) {
+        const float yi = y + 52 + passo * static_cast<float>(i);
+        linhaMenu(canvas, r, x + 14, toque ? yi + 12 : yi, 232, OPCOES_ASSISTIR[i], cursor == i);
+        registrarZona(jogo, {x + 14, yi, 232, passo}, i);
+    }
+    desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, toque ? y + 188.0f : y + 132.0f,
+                              ajudaOuToque(jogo, "{CONFIRMAR} escolher · {VOLTAR} continuar", L"Toque para escolher"), rgb(150, 146, 136));
 }
 
 void desenharPausa(const Jogo& jogo, Canvas& canvas, const Recursos& r, const EstadoPartida& p) {
@@ -1187,7 +1191,7 @@ std::uint32_t corDaRaridade(Raridade r) {
 }
 
 // ---------- resultado (fim da tentativa) ----------
-void desenharResultado(Canvas& canvas, const Recursos& r, const EstadoSala& s, bool fluxoClube) {
+void desenharResultado(Canvas& canvas, const Recursos& r, const EstadoSala& s, bool fluxoClube, bool toque) {
     const EstadoPartida& p = s.partida;
     retanguloAlpha(canvas, 0, 0, LARGURA_LOGICA, ALTURA_LOGICA, p.fimDoConteudo ? rgb(4, 10, 20) : rgb(20, 4, 6), 215);
     std::wstring titulo = L"Você caiu";
@@ -1243,7 +1247,8 @@ void desenharResultado(Canvas& canvas, const Recursos& r, const EstadoSala& s, b
                                                       : L"Fora do top 10 desta vez.");
     desenharTextoCentralizado(canvas, r.fonteMedia, 476, 296, col, rgb(255, 228, 150));
     desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, ALTURA_LOGICA - 22,
-                              fluxoClube ? (p.vitoria ? ajuda("← → filtro dos recordes · {CONFIRMAR}: ver créditos")
+                              toque ? std::wstring(L"Deslize para trocar o filtro dos recordes")
+                              : fluxoClube ? (p.vitoria ? ajuda("← → filtro dos recordes · {CONFIRMAR}: ver créditos")
                                                        : ajuda("← → filtro dos recordes · {CONFIRMAR}: voltar ao Clube · {VOLTAR}: menu"))
                                          : ajuda("← → filtro dos recordes · {CONFIRMAR}: nova tentativa · {VOLTAR}: menu"),
                               rgb(170, 166, 156));
@@ -1769,9 +1774,11 @@ std::string emMinusculas(std::string s) {
     return s;
 }
 
-void desenharDialogo(Canvas& canvas, const Recursos& r, const EstadoPartida& p, bool controle, float tempo) {
+void desenharDialogo(const Jogo& jogo, Canvas& canvas, const Recursos& r, const EstadoPartida& p, bool controle, float tempo) {
     const EstadoDialogo& d = p.dialogo;
     if (p.pendencia != Pendencia::Dialogo || !d.atual) return;
+    const bool toque = mostrarToque(jogo);
+    if (!d.escolhendo) registrarZona(jogo, {0, 0, LARGURA_LOGICA, ALTURA_LOGICA}, 0);   // toque: a tela inteira avança
     const Dialogo& dl = *d.atual;
     const LinhaDialogo& l = dl.linhas[static_cast<std::size_t>(d.linha)];
     const float x = 12, w = LARGURA_LOGICA - 24, h = 100, y = ALTURA_LOGICA - h - 10;
@@ -1804,21 +1811,30 @@ void desenharDialogo(Canvas& canvas, const Recursos& r, const EstadoPartida& p, 
         desenharTexto(canvas, r.fontePequena, bill ? x + w - 88 : x + w - 18, y + h - 16, L"▼", COR_UI_DESTAQUE);
     }
     desenharTexto(canvas, r.fontePequena, tx, y + h - 15,
-                  controle ? paraWide(trocarBotoes("{CONFIRMAR}: avançar · {VOLTAR}: pular", true)) : ajuda("Enter ou J: avançar · Esc: pular"), COR_UI_APAGADO);
+                  toque ? std::wstring(d.escolhendo ? L"Toque numa resposta e toque de novo para responder" : L"Toque para avançar")
+                  : controle ? paraWide(trocarBotoes("{CONFIRMAR}: avançar · {VOLTAR}: pular", true)) : ajuda("Enter ou J: avançar · Esc: pular"),
+                  COR_UI_APAGADO);
     if (d.escolhendo) {   // escolhas (só no Clube): painel acima da caixa
         const float n = static_cast<float>(dl.escolhas.size());
-        const float ex = LARGURA_LOGICA / 2.0f - 170, eh = 12 + 26 * n, ey = y - eh - 6;
+        const float passo = toque ? TOQUE_ALTURA_MINIMA : 26.0f;
+        const float ex = LARGURA_LOGICA / 2.0f - 170, eh = 12 + passo * n, ey = y - eh - 6;
         painel(canvas, ex, ey, 340, eh);
         for (std::size_t i = 0; i < dl.escolhas.size(); ++i) {
-            linhaMenu(canvas, r, ex + 8, ey + 8 + 26.0f * static_cast<float>(i), 324, paraWide(dl.escolhas[i].texto),
-                      p.cursor == static_cast<int>(i));
+            const float yi = ey + 8 + passo * static_cast<float>(i);
+            linhaMenu(canvas, r, ex + 8, toque ? yi + 12 : yi, 324, paraWide(dl.escolhas[i].texto), p.cursor == static_cast<int>(i));
+            registrarZona(jogo, {ex + 8, yi, 324, passo}, static_cast<int>(i));
         }
+    } else if (toque) {
+        botaoDeToque(jogo, canvas, {LARGURA_LOGICA - 118, 6, 110, TOQUE_ALTURA_MINIMA}, L"Pular", ID_TOQUE_VOLTAR);
     }
 }
 
 // ---------- escolher Eco: 3 cartas (Etapa 8.1, PRD §12) ----------
-void desenharEscolhaEco(Canvas& canvas, const Recursos& r, const EstadoPartida& p, float tempo) {
+void desenharEscolhaEco(const Jogo& jogo, Canvas& canvas, const Recursos& r, const EstadoPartida& p, float tempo) {
     if (p.pendencia != Pendencia::EscolherEco || p.ofertasEco.empty()) return;
+    if (mostrarToque(jogo))
+        desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, ALTURA_LOGICA - 18,
+                                  L"Toque numa carta para ver e toque de novo para escolher", COR_UI_DESTAQUE);
     retanguloAlpha(canvas, 0, 0, LARGURA_LOGICA, ALTURA_LOGICA, rgb(0, 0, 0), 160);
     const Amigo dono = definicaoEco(p.ofertasEco[0].definicao).amigo;
     desenharTextoCentralizado(canvas, r.fonteGrande, LARGURA_LOGICA / 2.0f, 12,
@@ -1834,6 +1850,7 @@ void desenharEscolhaEco(Canvas& canvas, const Recursos& r, const EstadoPartida& 
         const DefinicaoEco& d = definicaoEco(o.definicao);
         const bool sel = p.cursor == i;
         const float x = x0 + (w + gap) * static_cast<float>(i), y = sel ? 62.0f - 4.0f * std::fabs(std::sin(tempo * 3.0f)) : 66.0f;
+        registrarZona(jogo, {x, 62, w, h + 8}, i);
         const std::uint32_t cor = corDaRaridade(o.raridade);
         retanguloAlpha(canvas, x, y, w, h, rgb(14, 16, 26), 250);
         contornoRetangulo(canvas, x, y, w, h, cor);
@@ -1852,8 +1869,11 @@ void desenharEscolhaEco(Canvas& canvas, const Recursos& r, const EstadoPartida& 
 }
 
 // ---------- Loja do Elias (Etapa 8.2, PRD §11.3) ----------
-void desenharLoja(Canvas& canvas, const Recursos& r, const EstadoPartida& p) {
+void desenharLoja(const Jogo& jogo, Canvas& canvas, const Recursos& r, const EstadoPartida& p) {
     if (p.pendencia != Pendencia::Loja) return;
+    const bool toque = mostrarToque(jogo);
+    const int ofertas = std::max(1, static_cast<int>(p.loja.size()));
+    const float passoLoja = toque ? std::min(TOQUE_ALTURA_MINIMA, 176.0f / static_cast<float>(ofertas)) : 34.0f;
     retanguloAlpha(canvas, 0, 0, LARGURA_LOGICA, ALTURA_LOGICA, rgb(0, 0, 0), 150);
     const float x = 60, y = 24, w = LARGURA_LOGICA - 120, h = 312;
     painel(canvas, x, y, w, h);
@@ -1871,7 +1891,8 @@ void desenharLoja(Canvas& canvas, const Recursos& r, const EstadoPartida& p) {
     const Sprite altar = spriteDe(r, "objetos_comuns");
     for (int i = 0; i < static_cast<int>(p.loja.size()); ++i) {
         const OfertaLoja& o = p.loja[static_cast<std::size_t>(i)];
-        const float ly = y + 90 + 34.0f * static_cast<float>(i);
+        const float ly = y + (toque ? 86.0f : 90.0f) + passoLoja * static_cast<float>(i);
+        registrarZona(jogo, {x + 10, ly - 5, w - 20, passoLoja}, i);
         const bool pode = !o.vendida && o.preco <= moedas;
         linhaMenu(canvas, r, x + 10, ly, w - 20, L"", p.cursor == i, o.vendida);
         if (o.item == TipoItem::Total) {   // Eco: o altar como ícone
@@ -1894,7 +1915,9 @@ void desenharLoja(Canvas& canvas, const Recursos& r, const EstadoPartida& p) {
                                   comprou ? rgb(160, 235, 170) : rgb(255, 170, 150));
     }
     desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, y + h - 18,
-                              ajuda("↑↓ escolher · {CONFIRMAR} comprar · {VOLTAR} sair da loja"), rgb(170, 166, 156));
+                              ajudaOuToque(jogo, "↑↓ escolher · {CONFIRMAR} comprar · {VOLTAR} sair da loja",
+                                           L"Toque num item para ver e toque de novo para comprar"), rgb(170, 166, 156));
+    if (toque) botaoDeToque(jogo, canvas, {LARGURA_LOGICA - 108, 6, 100, TOQUE_ALTURA_MINIMA}, L"Sair", ID_TOQUE_VOLTAR);
 }
 
 // Barreira de tijolos do Eco "Ponte firme" (onde o dash terminou).
@@ -1963,24 +1986,32 @@ void desenharHudClube(Canvas& canvas, const Recursos& r, const Jogo& jogo) {
 }
 
 // Mural dos Perdedores: os 9 talentos do PRD §13.1 com nível, efeito e preço do próximo nível.
-void desenharQuadro(Canvas& canvas, const Recursos& r, const EstadoPartida& p, const std::vector<Recorde>& recordes) {
+void desenharQuadro(const Jogo& jogo, Canvas& canvas, const Recursos& r, const EstadoPartida& p, const std::vector<Recorde>& recordes) {
     retanguloAlpha(canvas, 0, 0, LARGURA_LOGICA, ALTURA_LOGICA, rgb(0, 0, 0), 140);
     painel(canvas, 150, 24, 340, 300);
     desenharTextoCentralizado(canvas, r.fonteGrande, LARGURA_LOGICA / 2.0f, 30, L"Quadro de recordes", COR_UI_DESTAQUE);
     desenharRecordes(canvas, r, 170, 66, 300, recordes, static_cast<FiltroRecordes>(p.filtroQuadro), nullptr);
-    desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, 304, ajuda("← → filtro · {VOLTAR} fechar"),
-                              rgb(170, 166, 156));
+    desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, 304,
+                              ajudaOuToque(jogo, "← → filtro · {VOLTAR} fechar", L"Toque em ◀ ▶ para trocar o filtro"), rgb(170, 166, 156));
+    if (mostrarToque(jogo)) {
+        botaoVoltarDeToque(jogo, canvas);
+        botaoDeToque(jogo, canvas, {96, 150, 44, 60}, L"◀", ID_TOQUE_ESQUERDA);
+        botaoDeToque(jogo, canvas, {LARGURA_LOGICA - 140, 150, 44, 60}, L"▶", ID_TOQUE_DIREITA);
+    }
 }
 
-void desenharAlcapao(Canvas& canvas, const Recursos& r, const EstadoPartida& p, const TabelaDificuldade& tabela) {
+void desenharAlcapao(const Jogo& jogo, Canvas& canvas, const Recursos& r, const EstadoPartida& p, const TabelaDificuldade& tabela) {
     retanguloAlpha(canvas, 0, 0, LARGURA_LOGICA, ALTURA_LOGICA, rgb(0, 0, 0), 150);
     desenharTextoCentralizado(canvas, r.fonteGrande, LARGURA_LOGICA / 2.0f, 20, L"Descer pelo alçapão", COR_UI_DESTAQUE);
     desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, 46,
                               L"Escolha a dificuldade desta noite (muda probabilidades e o multiplicador de pontos).",
                               COR_UI_APAGADO);
     desenharOpcoesDificuldade(canvas, r, tabela, p.cursor, 66);
+    for (int d = 0; d < TOTAL_DIFICULDADES; ++d) registrarZona(jogo, {100, 66 + 68.0f * static_cast<float>(d), 440, 62}, d);
     desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, 286,
-                              ajuda("↑↓ escolher · {CONFIRMAR} descer · {VOLTAR} ficar no Clube"), rgb(170, 166, 156));
+                              ajudaOuToque(jogo, "↑↓ escolher · {CONFIRMAR} descer · {VOLTAR} ficar no Clube",
+                                           L"Toque na dificuldade e toque de novo para descer"), rgb(170, 166, 156));
+    if (mostrarToque(jogo)) botaoVoltarDeToque(jogo, canvas);
 }
 
 // Bill insistiu numa porta fechada (23/11): um painel no alto explica por que ela não abre. Entra
@@ -2282,14 +2313,53 @@ void atualizarSala(Jogo& jogo, const EstadoEntrada& entradaBruta, float dt) {
     // da pausa (nas regras) segue igual para teclado, controle e toque.
     int itemToque = -1;
     EstadoEntrada entrada = traduzirToque(jogo, entradaBruta, &itemToque);
-    if (itemToque >= 0 && p.pendencia == Pendencia::Pausa) {
+    // Segunda leva (28/11): as escolhas que gastam ou não voltam atrás (comprar, Eco, ponto, Mural, usar item, alçapão,
+    // resposta do diálogo) pedem dois toques: o 1º escolhe e mostra, o 2º confirma (como o memory card). As telas de
+    // passagem (diálogo, "Bill acorda", cartão do bioma, resultado) avançam com um toque em qualquer lugar.
+    if (itemToque >= 0) {
         const int confirmar = static_cast<int>(Comando::Confirmar);
-        if (p.confirmando == OpcaoPausa::Total && itemToque < TOTAL_OPCOES_PAUSA) {
-            p.cursor = itemToque;
-            entrada.pressionou[confirmar] = true;
-        } else if (p.confirmando != OpcaoPausa::Total && (itemToque == ID_TOQUE_SIM || itemToque == ID_TOQUE_NAO)) {
-            p.cursor = itemToque - ID_TOQUE_SIM;
-            entrada.pressionou[confirmar] = true;
+        auto confirmarAgora = [&] { entrada.pressionou[confirmar] = true; };
+        auto doisToques = [&](int total) {
+            if (itemToque >= total) return;
+            if (p.cursor == itemToque) confirmarAgora();
+            else p.cursor = itemToque;
+        };
+        if (s.telaCiclo > 0.0f || s.cartaoBioma > 0.0f || p.terminou) {
+            if (itemToque == 0) confirmarAgora();
+        } else if (s.menuAssistir) {
+            if (itemToque < TOTAL_OPCOES_ASSISTIR) {
+                s.cursorAssistir = itemToque;
+                confirmarAgora();
+            }
+        } else {
+            switch (p.pendencia) {
+                case Pendencia::Pausa:
+                    if (p.confirmando == OpcaoPausa::Total && itemToque < TOTAL_OPCOES_PAUSA) {
+                        p.cursor = itemToque;
+                        confirmarAgora();
+                    } else if (p.confirmando != OpcaoPausa::Total && (itemToque == ID_TOQUE_SIM || itemToque == ID_TOQUE_NAO)) {
+                        p.cursor = itemToque - ID_TOQUE_SIM;
+                        confirmarAgora();
+                    }
+                    break;
+                case Pendencia::Dialogo:
+                    if (!p.dialogo.escolhendo) { if (itemToque == 0) confirmarAgora(); }
+                    else if (p.dialogo.atual) doisToques(static_cast<int>(p.dialogo.atual->escolhas.size()));
+                    break;
+                case Pendencia::Inventario:
+                    if (itemToque >= 200 && itemToque < 200 + TOTAL_ABAS) {
+                        p.aba = static_cast<AbaInventario>(itemToque - 200);
+                        p.cursor = 0;
+                    } else if (p.aba == AbaInventario::Itens) doisToques(TOTAL_ITENS_USAVEIS);
+                    else if (p.aba == AbaInventario::Ficha && itemToque == 0) confirmarAgora();
+                    break;
+                case Pendencia::Loja: doisToques(static_cast<int>(p.loja.size())); break;
+                case Pendencia::EscolherEco: doisToques(static_cast<int>(p.ofertasEco.size())); break;
+                case Pendencia::SubirNivel: doisToques(TOTAL_ATRIBUTOS); break;
+                case Pendencia::Mural: doisToques(TOTAL_TALENTOS); break;
+                case Pendencia::Alcapao: doisToques(TOTAL_DIFICULDADES); break;
+                default: break;
+            }
         }
     }
     if (s.telaCiclo > 0.0f) {   // ilustração na frente; o Clube espera (Confirmar pula depois de 1 s)
@@ -2495,18 +2565,25 @@ void desenharSala(const Jogo& jogo, Canvas& canvas) {
     }
     desenharNotificacoes(canvas, r, p);
     desenharAvisoPorta(canvas, r, p);
-    if (p.pendencia == Pendencia::SubirNivel) desenharTelaNivel(canvas, r, p, jogo.tempoTotal);   // menus repaginados (24/11)
+    if (p.pendencia == Pendencia::SubirNivel) desenharTelaNivel(jogo, canvas, r, p, jogo.tempoTotal);   // menus repaginados (24/11)
     if (jogo.pilotoAtivo) desenharPiloto(canvas, r, s.piloto, jogo.mostrarMedidor, camX, camY, (chefeNaSala(p) || p.festaAtiva) ? 66.0f : 38.0f);
     if (p.pendencia == Pendencia::Pausa) desenharPausa(jogo, canvas, r, p);
-    if (s.menuAssistir) desenharMenuAssistir(canvas, r, s.cursorAssistir);
-    if (p.pendencia == Pendencia::Inventario) desenharTelaInventario(canvas, r, p, jogo.tempoTotal);
-    desenharDialogo(canvas, r, p, jogo.entrada.ultimoUsado == Dispositivo::Gamepad, jogo.tempoTotal);
-    desenharEscolhaEco(canvas, r, p, jogo.tempoTotal);
-    desenharLoja(canvas, r, p);
-    if (p.pendencia == Pendencia::Mural) desenharTelaMural(canvas, r, p, jogo.perfil, jogo.tempoTotal);
-    if (p.pendencia == Pendencia::Quadro) desenharQuadro(canvas, r, p, s.recordes);
-    if (p.pendencia == Pendencia::Alcapao) desenharAlcapao(canvas, r, p, jogo.conteudo->dificuldades);
-    if (p.terminou) desenharResultado(canvas, r, s, jogo.fluxoClube);
+    if (s.menuAssistir) desenharMenuAssistir(jogo, canvas, r, s.cursorAssistir);
+    if (p.pendencia == Pendencia::Inventario) desenharTelaInventario(jogo, canvas, r, p, jogo.tempoTotal);
+    desenharDialogo(jogo, canvas, r, p, jogo.entrada.ultimoUsado == Dispositivo::Gamepad, jogo.tempoTotal);
+    desenharEscolhaEco(jogo, canvas, r, p, jogo.tempoTotal);
+    desenharLoja(jogo, canvas, r, p);
+    if (p.pendencia == Pendencia::Mural) desenharTelaMural(jogo, canvas, r, p, jogo.perfil, jogo.tempoTotal);
+    if (p.pendencia == Pendencia::Quadro) desenharQuadro(jogo, canvas, r, p, s.recordes);
+    if (p.pendencia == Pendencia::Alcapao) desenharAlcapao(jogo, canvas, r, p, jogo.conteudo->dificuldades);
+    if (p.terminou) {
+        desenharResultado(canvas, r, s, jogo.fluxoClube, mostrarToque(jogo));
+        if (mostrarToque(jogo)) {   // toque: os dois botões nos cantos de cima (fora do título); o filtro troca deslizando
+            botaoDeToque(jogo, canvas, {LARGURA_LOGICA - 140, 1, 132, TOQUE_ALTURA_MINIMA},
+                         jogo.fluxoClube ? (p.vitoria ? L"Ver créditos" : L"Voltar ao Clube") : L"Nova tentativa", 0);
+            if (!(jogo.fluxoClube && p.vitoria)) botaoDeToque(jogo, canvas, {8, 1, 100, TOQUE_ALTURA_MINIMA}, L"‹ Menu", ID_TOQUE_VOLTAR);
+        }
+    }
     if (s.telaCiclo > 0.0f) {   // "Bill acorda no Clube" (tela_ciclo): entra e sai em fade
         const float t = s.telaCiclo;
         const float fade = std::min(1.0f, std::min((DURACAO_TELA_CICLO - t) / 0.8f, t / 0.8f));
@@ -2521,6 +2598,7 @@ void desenharSala(const Jogo& jogo, Canvas& canvas) {
         retanguloAlpha(canvas, 0, 0, LARGURA_LOGICA, ALTURA_LOGICA, rgb(0, 0, 0), static_cast<std::uint8_t>(255.0f * (1.0f - fade)));
     }
     if (s.cartaoBioma > 0.0f) desenharCartaoBioma(canvas, r, p.plano.bioma, s.cartaoBioma);
+    if (s.telaCiclo > 0.0f || s.cartaoBioma > 0.0f) registrarZona(jogo, {0, 0, LARGURA_LOGICA, ALTURA_LOGICA}, 0);   // toque pula
     if (jogo.pausadoPorFoco) {
         retanguloAlpha(canvas, 0, 0, LARGURA_LOGICA, ALTURA_LOGICA, rgb(0, 0, 0), 150);
         desenharTextoCentralizado(canvas, r.fonteGrande, LARGURA_LOGICA / 2.0f, 150, L"Pausado", COR_TEXTO);
