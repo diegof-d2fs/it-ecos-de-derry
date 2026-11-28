@@ -63,10 +63,12 @@
 31. [Imagens: feed e story v3](#31-imagens-feed-e-story-v3)
 32. [Texto do post e notas da versão](#32-texto-do-post-e-notas-da-versão)
 
-**Etapa 0 e Parte F (acrescentadas em 28/11)**
+**Etapa 0 e Partes F, G e H (acrescentadas em 28/11)**
 
 33. [Versão e rollback](#33-versão-e-rollback)
 34. [Ajustes do feedback de 28/11](#34-ajustes-do-feedback-de-2811)
+35. [O mapa de Derry e do bioma](#35-o-mapa-de-derry-e-do-bioma)
+36. [Chefes mais fortes e mais ágeis](#36-o-pedido-e-como-fazer)
 
 ---
 
@@ -739,6 +741,7 @@ publicado no meio do caminho; a Etapa 0 só prepara a AWS para guardar versões 
 | 2 | Parte B: pacote de prompts dos ratos e geração no Codex | 1 dia, mais a espera da aprovação | Pode rodar **em paralelo** com a Parte A enquanto o Diego aprova as imagens | feita em 28/11 (16 assets gerados, conferidos e aprovados pelo Diego) |
 | 3 | Parte A: controle na tela, menus por toque e tela cheia | 6 a 8 dias | Ver seção 10 | em andamento: prova de conceito testada pelo Diego no celular (28/11) e ajustada; menus por toque 1b, primeira leva feita em 28/11 (menu inicial, pausa, memory card, história); falta a segunda leva (telas da partida) e a integração (2) |
 | 4 | Partes B, C e F: código (8 direções, formas, poderes, evolução, piloto, dano pelo chão, sons agrupados) | 4 a 5 dias | Depois das imagens aprovadas | Parte F feita em 28/11 (adiantada enquanto o Codex gerava os ratos); B e C pendentes |
+| 4b | Parte H: chefes 10% mais fortes e 10% mais ágeis (seção 36) | ½ dia | Antes do balanceamento | pendente (confirmar a interpretação) |
 | 5 | Balanceamento com o piloto e testes | 1 a 2 dias | | pendente |
 | 6 | Wiki, README, CHANGELOG, publicação da v1.1.0 na AWS, novo `.exe`, tag `v1.1.0` | ½ dia | | pendente |
 | 3b | Parte G: o mapa (Derry, bioma, sala), pacote v14 de imagens | 3 a 4 dias, mais a aprovação | Depois dos menus por toque | pendente |
@@ -1028,3 +1031,33 @@ sorteada a cada tentativa. O mapa mostra essa rota real, e não um desenho fixo.
 - **Estimativa:** 3 a 4 dias de código, mais a geração e a aprovação das imagens.
 
 **Decisão G1 (Diego, 28/11): o mapa entra nesta versão, a v1.1.0.** Vem depois dos menus por toque (usa a mesma navegação por toque nas abas); assets no pacote v14, com aprovação.
+
+---
+
+# Parte H: chefes 10% mais fortes e 10% mais ágeis (pedido do Diego, 28/11)
+
+## 36. O pedido e como fazer
+
+**Pedido do Diego (28/11/2026):** todos os chefes de todos os biomas ficam **10% mais fortes e 10% mais ágeis**, nos
+três níveis (Fácil, Normal e Difícil). Entra na v1.1.0. Vale para a web e o `.exe` (é balanceamento do jogo).
+
+**Interpretação recomendada (confirmar com o Diego antes de implementar):**
+
+| Pedido | O que muda | Onde |
+|---|---|---|
+| 10% mais fortes | Vida e dano dos chefes × 1,10, em cada dificuldade: `forca_chefes_pct` passa de 88/100/100 para **97/110/110** | `data/balanceamento.txt` (a alavanca já existe; vale para as duas fases de cada chefe e para o Pennywise IV, que ainda tem o `forca_covil_pct` por cima) |
+| 10% mais ágeis | Velocidade de movimento dos chefes × 1,10 **e** o atributo Agilidade × 1,10 | alavanca nova `velocidade_chefes_pct = 110 110 110` em `data/balanceamento.txt` (como a `velocidade_inimigos_pct` dos comuns), lida em `src/jogo/dificuldade.cpp` e aplicada onde o chefe nasce (`src/jogo/partida.cpp`, junto do `forcaChefes`) |
+
+**O que NÃO muda (justiça, regra do PRD):** o tempo dos avisos no chão continua o mesmo (mínimo de 0,4 s); "mais ágil"
+não pode virar golpe sem aviso. Se o Diego quiser também ataques mais frequentes (recargas 10% menores), é uma decisão
+separada (H1), porque mexe no ritmo de todos os padrões.
+
+**Testes e balanceamento:**
+- Teste novo: os parâmetros lidos do arquivo real (97/110/110 e 110/110/110) e a vida, o dano e a velocidade de um chefe
+  nascido em cada dificuldade.
+- Os testes atuais de chefe e do piloto continuam com 0 falhas (nenhum teste é alterado para passar).
+- Medir com o piloto (`--simular 30` nas três dificuldades) antes e depois, junto do balanceamento dos ratos (etapa 5).
+  Se a taxa de vitória cair muito (o Covil no Difícil já foi ajustado em 24/11), mostrar os números ao Diego antes de
+  compensar qualquer coisa.
+
+**Decisões pendentes:** H1 (também atacar mais vezes?) e a confirmação da interpretação acima.
