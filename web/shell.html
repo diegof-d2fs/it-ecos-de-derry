@@ -80,6 +80,14 @@
     --r: calc(env(safe-area-inset-right) + 8px + 6.5vw); --b: calc(env(safe-area-inset-bottom) + 14px);
     --jt: 0px; --jh: 100vh; }   /* --r afasta o B do ícone do kit (HUD); --jt e --jh: a área do jogo (toque.js) */
   #toque-zona { position: absolute; left: 0; top: 18%; bottom: 0; width: 50%; pointer-events: auto; touch-action: none; }
+  /* O analógico no estilo dos botões (o padrão do nipplejs era um disco dourado opaco que cobria o jogo). Em
+     repouso (Diego, 28/11: "senão a pessoa se perde onde ele está") fica sempre à vista embaixo à esquerda, acima
+     do "Nível"; o dedo em qualquer ponto da metade esquerda traz o analógico para baixo dele. */
+  #toque-zona .back, #toque-repouso { background: #0a0c14 !important; border: 2px solid #e7bc75aa; box-sizing: border-box; opacity: .5 !important; }
+  #toque-zona .front, #toque-repouso i { background: #e7bc75 !important; opacity: .7 !important; box-shadow: 0 0 0 2px #0a0c14aa; }
+  #toque-repouso { position: absolute; pointer-events: none; width: var(--a, 110px); height: var(--a, 110px); border-radius: 50%;
+    left: calc(env(safe-area-inset-left) + 17vw - var(--a, 110px) / 2); top: calc(var(--jt) + var(--jh) * .64 - var(--a, 110px) / 2); }
+  #toque-repouso i { position: absolute; left: 25%; top: 25%; width: 50%; height: 50%; border-radius: 50%; }
   .tbtn { position: absolute; pointer-events: auto; touch-action: none; box-sizing: border-box; padding: 0;
     width: var(--t); height: var(--t); border-radius: 50%; border: 2px solid #e7bc75aa; background: #0a0c14;
     color: #f5e5c4; opacity: .42; display: flex; flex-direction: column; align-items: center; justify-content: center;

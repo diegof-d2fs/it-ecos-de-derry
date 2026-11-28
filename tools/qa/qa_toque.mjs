@@ -65,7 +65,8 @@ try {
   await espera(4000);   // o Bill acorda na sala
   await p.foto('toque_jogo_667.png');
 
-  // 3. Analógico: arrastar na metade esquerda move o Bill (a câmera anda).
+  // 3. Analógico: em repouso fica à vista (Diego, 28/11); arrastar na metade esquerda move o Bill (a câmera anda).
+  ok((await estado()).analogicoEmRepouso, 'sem dedo: o analógico em repouso fica à vista');
   const parado1 = await assinatura(); await espera(1500); const parado2 = await assinatura();
   const ruido = distancia(parado1, parado2);
   await tocar('touchStart', [[150, 250, 1]]);
@@ -82,10 +83,15 @@ try {
   await espera(200);
   e = await estado();
   ok(e.apertados.includes(2) && e.eixos[0] > 0.5, `andar e atacar juntos (apertados ${e.apertados}, eixo x ${e.eixos[0].toFixed(2)})`);
+  e = await estado();
+  ok(e.analogicoSobODedo && !e.analogicoEmRepouso, 'com o dedo: o analógico sob o dedo, o de repouso some');
+  await p.foto('toque_analogico_e_X_667.png');   // os dois dedos na tela: o analógico e o X aceso
   await tocar('touchEnd', []);
   await espera(300);
   e = await estado();
   ok(e.apertados.length === 0 && e.eixos[0] === 0, 'soltar os dedos solta tudo');
+  await espera(400);
+  ok((await estado()).analogicoEmRepouso, 'soltou: o analógico volta ao lugar fixo');
 
   // 5. Dedo que escorrega do A para o B: solta o A e aperta o B.
   const [xA, yA] = await centroDe('.tb-a'), [xB, yB] = await centroDe('.tb-b');

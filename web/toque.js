@@ -94,7 +94,9 @@
     raiz = document.createElement('div');
     raiz.id = 'toque';
     raiz.hidden = true;
-    raiz.innerHTML = '<div id="toque-zona"></div>' +
+    // O analógico em repouso fica FORA da zona de toque (a zona começa a 18% da altura: dentro dela, a posição somava
+    // esse deslocamento e o círculo encostava no "Nível" do HUD).
+    raiz.innerHTML = '<div id="toque-repouso"><i></i></div><div id="toque-zona"></div>' +
       BOTOES.map(([n, rot, acao, idx, pos]) =>
         `<button type="button" class="tbtn ${pos} tb-${n}" data-indices="${JSON.stringify(idx)}" aria-label="${acao || rot}">` +
         `<b>${rot}</b>${acao ? `<small>${acao}</small>` : ''}</button>`).join('') +
@@ -149,6 +151,8 @@
     // Analógico: nipplejs dinâmico na metade esquerda.
     if (window.nipplejs) {
       const lado = () => Math.round(Math.max(90, Math.min(150, Math.min(innerWidth, innerHeight) * 0.3)));
+      raiz.style.setProperty('--a', `${lado()}px`);
+      const repouso = document.getElementById('toque-repouso');
       const manager = window.nipplejs.create({
         zone: document.getElementById('toque-zona'), mode: 'dynamic', color: '#e7bc75', size: lado(),
         restOpacity: 0.5, fadeTime: 150, multitouch: false, maxNumberOfJoysticks: 1,
@@ -159,7 +163,9 @@
         virtual.axes = [Math.max(-1, Math.min(1, v.x)), Math.max(-1, Math.min(1, -v.y)), 0, 0];   // Y da Gamepad API: para baixo
         virtual.timestamp = performance.now();
       });
-      manager.on('end', () => { virtual.axes = [0, 0, 0, 0]; virtual.timestamp = performance.now(); });
+      manager.on('start', () => { repouso.hidden = true; });   // o analógico de verdade aparece sob o dedo
+      manager.on('end', () => { virtual.axes = [0, 0, 0, 0]; virtual.timestamp = performance.now(); repouso.hidden = false; });
+      addEventListener('resize', () => raiz.style.setProperty('--a', `${lado()}px`));
     }
   }
 
@@ -247,7 +253,9 @@
   window.ecosToque = {
     estado: () => ({ativo, visivel: raiz ? !raiz.hidden : false, eixos: [...virtual.axes],
       apertados: botoes.map((b, i) => b.pressed ? i : -1).filter(i => i >= 0), escondidoAMao, tecladoFisico,
-      fisicos: fisicos().length, cena: window.ecosCena || '', saidasTelaCheia: saidas.length}),
+      fisicos: fisicos().length, cena: window.ecosCena || '', saidasTelaCheia: saidas.length,
+      analogicoEmRepouso: !!document.getElementById('toque-repouso') && !document.getElementById('toque-repouso').hidden,
+      analogicoSobODedo: !!document.querySelector('#toque-zona .back')}),
     soltarTudo,
   };
 })();
