@@ -104,16 +104,9 @@ try {
   ok((await estado()).apertados.join() === '1', 'dedo escorregou para o B: só o B apertado');
   await tocar('touchEnd', []); await espera(150);
 
-  // 6. Sem botão de Mapa (o jogo não tem mapa). A Ficha só aparece com pontos para distribuir; aperta 6 e 12.
+  // 6. Sem botão de Mapa nem de Ficha (Diego, 28/11: o jogo não tem mapa; a Ficha fica na Pausa).
   e = await estado();
-  ok(!e.mapa && !e.fichaVisivel, 'sem botão de Mapa; Ficha escondida sem pontos para distribuir');
-  await p.js(`window.ecosFichaPendente = true; true`); await espera(400);
-  ok((await estado()).fichaVisivel, 'com pontos para distribuir: o botão Ficha aparece');
-  const [xF, yF] = await centroDe('.tb-ficha');
-  await tocar('touchStart', [[xF, yF, 4]]); await espera(150);
-  ok((await estado()).apertados.join() === '6,12', 'Ficha aperta 6 e 12');
-  await tocar('touchEnd', []); await espera(400);
-  await p.js(`window.ecosFichaPendente = false; true`);
+  ok(!e.mapa && !(await p.js(`!!document.querySelector('.tb-ficha')`)), 'sem botão de Mapa nem de Ficha');
 
   // 7. Controle físico conectado: some na hora; desconectado: volta.
   await p.js(`window.__fisicos = [{id: 'Xbox Wireless Controller', index: 0, connected: true, mapping: 'standard', timestamp: 1,

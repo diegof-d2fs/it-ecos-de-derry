@@ -67,8 +67,6 @@
     raiz.hidden = !mostrar;
     // Escondido à mão (Diego, 28/11): somem só os botões; o analógico fica, para andar pelo cenário com a tela limpa.
     raiz.classList.toggle('so-analogico', escondidoAMao);
-    const ficha = raiz.querySelector('.tb-ficha');
-    if (ficha) ficha.hidden = !window.ecosFichaPendente;
     // O botão de mostrar de novo: em jogo, no toque, sem controle físico, quando a pessoa escondeu.
     const reabrir = document.getElementById('toque-mostrar');
     if (reabrir) reabrir.hidden = !(toque.matches && window.ecosCena === 'jogo' && !!window.ecosJogando &&
@@ -80,10 +78,10 @@
   const BOTOES = [
     ['a', 'A', 'Dash', [0], 'face'], ['b', 'B', 'Clarão', [1], 'face'], ['x', 'X', 'Atacar', [2], 'face'],
     ['y', 'Y', 'Especial', [3], 'face'], ['lb', 'LB', 'Kit', [4], 'ombro'], ['rb', 'RB', 'Usar', [5], 'ombro'],
-    ['pausa', '≡', 'Pausa', [9], 'topo'], ['ficha', 'Ficha', '', [6, 12], 'topo'], ['itens', 'Itens', '', [8], 'topo'],
+    ['pausa', '≡', 'Pausa', [9], 'topo'], ['itens', 'Itens', '', [8], 'topo'],
   ];
-  // Sem botão de Mapa (28/11): o comando Mapa não abre nada no jogo (nem no PC). A Ficha só abre com pontos de atributo
-  // para distribuir, então o botão só aparece nessa hora, destacado (window.ecosFichaPendente, avisado pelo C++).
+  // Sem Mapa e sem Ficha (Diego, 28/11): o comando Mapa não abre nada no jogo (nem no PC; um mapa de verdade é a
+  // Parte G do plano) e a Ficha já está na Pausa ("Ficha de atributos"), que é onde ela abre com pontos a distribuir.
   const dedos = new Map();   // pointerId → elemento do botão
   function vibrar() { try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {} }
   function pressionarEl(el, sim) {
