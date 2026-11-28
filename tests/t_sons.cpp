@@ -95,3 +95,32 @@ TESTE(sons_tabela_real_aponta_para_arquivos_validos) {
         VERIFICAR(ok && s.taxa == 44100);
     }
 }
+
+// Feedback de jogador (28/11): "quebrar 4 caixas de uma vez não deveria tocar 4 áudios".
+TESTE(sons_iguais_no_mesmo_quadro_tocam_uma_vez_um_pouco_mais_alto) {
+    AgrupadorSons a;
+    const std::vector<IdSom> quatroCaixas(4, IdSom::AcertoInimigo);
+    const std::vector<SomAgrupado> r = agruparSons(a, quatroCaixas, 1.0f);
+    VERIFICAR(r.size() == 1 && r[0].id == IdSom::AcertoInimigo);
+    VERIFICAR(r[0].volume > 1.0f && r[0].volume <= SOM_VOLUME_MAXIMO_AGRUPADO);
+    const std::vector<SomAgrupado> um = agruparSons(a, {IdSom::Moeda}, 2.0f);
+    VERIFICAR(um.size() == 1 && um[0].volume == 1.0f);   // um só: volume normal
+    AgrupadorSons b;
+    VERIFICAR(agruparSons(b, std::vector<IdSom>(20, IdSom::MorteInimigo), 0.0f)[0].volume == SOM_VOLUME_MAXIMO_AGRUPADO);
+}
+
+TESTE(sons_repetidos_em_menos_de_60_ms_viram_um_so) {
+    AgrupadorSons a;
+    VERIFICAR(agruparSons(a, {IdSom::MorteInimigo}, 5.0f).size() == 1);
+    VERIFICAR(agruparSons(a, {IdSom::MorteInimigo}, 5.0f + 1.0f / 60.0f).empty());   // o quadro seguinte (ratos em cadeia)
+    VERIFICAR(agruparSons(a, {IdSom::MorteInimigo}, 5.0f + 0.08f).size() == 1);     // 80 ms depois: toca
+}
+
+TESTE(sons_diferentes_tocam_todos_na_ordem) {
+    AgrupadorSons a;
+    const std::vector<SomAgrupado> r =
+        agruparSons(a, {IdSom::Golpe, IdSom::AcertoInimigo, IdSom::Golpe, IdSom::Moeda, IdSom::AcertoInimigo}, 0.5f);
+    VERIFICAR(r.size() == 3);
+    VERIFICAR(r[0].id == IdSom::Golpe && r[1].id == IdSom::AcertoInimigo && r[2].id == IdSom::Moeda);
+    VERIFICAR(agruparSons(a, {}, 0.6f).empty());
+}

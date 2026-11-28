@@ -110,3 +110,64 @@ Retangulo envolvente(const Area& a) {
     }
     return {a.centro.x - a.raio, a.centro.y - a.raio, 2 * a.raio, 2 * a.raio};
 }
+
+namespace {
+
+// Raios de anéis de `de` até `ate`, com no máximo `passo` entre eles (sempre inclui `ate`).
+std::vector<float> aneis(float de, float ate, float passo) {
+    std::vector<float> r;
+    if (ate <= de) {
+        r.push_back(std::max(0.0f, (de + ate) * 0.5f));
+        return r;
+    }
+    const int n = std::max(1, static_cast<int>(std::ceil((ate - de) / passo)));
+    for (int k = 0; k <= n; ++k) r.push_back(de + (ate - de) * static_cast<float>(k) / static_cast<float>(n));
+    return r;
+}
+
+}  // namespace
+
+std::vector<Vec2> pontosDoAviso(const Area& a, float passo) {
+    std::vector<Vec2> pts;
+    const float m = AVISO_MARGEM;
+    auto noCirculo = [&](float r, float angDe, float angAte, bool fechado) {
+        if (r < 1.0f) {
+            pts.push_back(a.centro);
+            return;
+        }
+        const float arco = (angAte - angDe) * r;
+        const int n = std::max(fechado ? 5 : 1, static_cast<int>(std::ceil(arco / passo)));
+        for (int k = 0; k < n + (fechado ? 0 : 1); ++k) {
+            const float t = angDe + (angAte - angDe) * static_cast<float>(k) / static_cast<float>(n);
+            pts.push_back({a.centro.x + std::cos(t) * r, a.centro.y + std::sin(t) * r});
+        }
+    };
+    switch (a.forma) {
+        case FormaArea::Circulo:
+            for (float r : aneis(0.0f, std::max(0.0f, a.raio - m), passo)) noCirculo(r, 0.0f, 6.2831853f, true);
+            break;
+        case FormaArea::Anel:
+            for (float r : aneis(a.raioInterno + m, a.raio - m, passo)) noCirculo(r, 0.0f, 6.2831853f, true);
+            break;
+        case FormaArea::Arco: {
+            const float base = std::atan2(a.direcao.y, a.direcao.x);
+            const float meia = a.anguloGraus * 0.5f * 3.14159265f / 180.0f;
+            for (float r : aneis(0.0f, std::max(0.0f, a.raio - m), passo)) {
+                const float folga = r > 1.0f ? std::min(meia * 0.5f, m / r) : 0.0f;   // a borda lateral do arco
+                noCirculo(r, base - meia + folga, base + meia - folga, false);
+            }
+            break;
+        }
+        case FormaArea::Linha: {
+            const Vec2 lado{-a.direcao.y, a.direcao.x};
+            const std::vector<float> ao = aneis(0.0f, std::max(0.0f, a.comprimento - m), passo);
+            const float lateral = std::max(0.0f, a.raio - m);
+            const std::vector<float> desvios = lateral > 0.0f ? aneis(-lateral, lateral, passo) : std::vector<float>{0.0f};
+            for (float d : ao) {
+                for (float s : desvios) pts.push_back(somar(somar(a.centro, escalar(a.direcao, d)), escalar(lado, s)));
+            }
+            break;
+        }
+    }
+    return pts;
+}

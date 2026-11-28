@@ -92,6 +92,15 @@ Vec2 vetorDaDirecao(Direcao d) {
 
 Retangulo hurtboxJogador(const Jogador& j) { return {j.pes.x - 8.0f, j.pes.y - 30.0f, 16.0f, 30.0f}; }
 
+// Feedback de jogador (28/11): "mesmo fora do aviso de dano, você toma o dano". O aviso é desenhado no CHÃO; o
+// golpe anunciado julga o Bill pelo que está no chão: os pés (12 × 6 px em volta do pivô).
+Retangulo pegadaJogador(const Jogador& j) { return {j.pes.x - 6.0f, j.pes.y - 4.0f, 12.0f, 6.0f}; }
+
+bool golpeAlcancaJogador(const Golpe& g, const Jogador& j) {
+    if (g.terreno) return pontoNaArea(g.area, j.pes);   // armadilha: o ponto dos pés
+    return areaToca(g.area, g.anunciado ? pegadaJogador(j) : hurtboxJogador(j));
+}
+
 Vec2 corpoJogador(const Jogador& j) { return {j.pes.x, j.pes.y - 14.0f}; }
 
 void posicionarJogador(Jogador& j, Vec2 pes) {

@@ -39,6 +39,8 @@ struct Golpe {
     int padraoChefe = -1;             // índice do padrão do chefe que gerou o golpe (só desenho: o efeito de cada poder)
     bool doAmigo = false;             // arma ou poder do companheiro (24/11): nunca derruba o último inimigo nem o chefe
     bool especial = false;            // o giro do Especial de Bill (Ecos do Richie: Voz do locutor, Imitação)
+    bool anunciado = false;           // veio de um Aviso no chão (28/11): acerta o Bill pela PEGADA (os pés), como o
+                                      // aviso mostra, e não pelo corpo inteiro (a cabeça entrava no golpe fora do aviso)
     float duracao = 0.1f;             // quanto tempo a área fica ativa
     std::vector<IdEntidade> atingidos;   // cada alvo é atingido no máximo 1× por golpe
 };

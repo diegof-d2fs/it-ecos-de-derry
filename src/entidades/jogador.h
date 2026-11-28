@@ -116,6 +116,9 @@ Vec2 vetorDaDirecao(Direcao d);
 // Direção do sprite com histerese: na diagonal mantém o eixo atual; só troca quando o outro domina.
 Direcao direcaoSuave(Vec2 v, Direcao atual);
 Retangulo hurtboxJogador(const Jogador& j);
+Retangulo pegadaJogador(const Jogador& j);   // os pés no chão (golpes anunciados por aviso)
+// O golpe inimigo alcança o Bill? Armadilha pelo ponto dos pés; golpe anunciado pela pegada; o resto pelo corpo.
+bool golpeAlcancaJogador(const Golpe& g, const Jogador& j);
 Vec2 corpoJogador(const Jogador& j);        // centro do corpo (origem dos golpes)
 // Golpe de Bill com acerto, crítico e foco dele (o taco, o especial, o tiro do Eco Estilingue).
 Golpe golpeDoBill(const Jogador& j, std::uint32_t& proximoGolpe, const Area& area, int dano);

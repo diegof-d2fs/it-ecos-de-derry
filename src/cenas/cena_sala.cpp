@@ -1591,11 +1591,13 @@ void desenharAvisos(Canvas& canvas, const Recursos& r, const EstadoPartida& p, f
         const int quadro = std::min(2, static_cast<int>(progresso * 3.0f));
         const float pulso = 0.7f + 0.3f * std::sin(tempo * 16.0f);
         const std::uint8_t alfa = static_cast<std::uint8_t>(110.0f + 145.0f * progresso);
-        paraCadaPontoDaArea(a.golpe.area, 22.0f, [&](float x, float y) {
+        // Até a BORDA real da área (pontosDoAviso, 28/11): o golpe só acerta onde há rachadura por perto.
+        for (const Vec2& pt : pontosDoAviso(a.golpe.area)) {
+            const float x = pt.x, y = pt.y;
             elipseAlpha(canvas, x - camX, y - camY, 9.0f + 4.0f * progresso, 5.0f + 2.0f * progresso, rgb(200, 40, 30),
                         static_cast<std::uint8_t>((40.0f + 90.0f * progresso) * pulso));
             if (spriteValido(piso)) desenharFramePes(canvas, piso, quadro, 0, x - camX, y - camY + 8.0f, false, alfa);
-        });
+        }
         if (a.projetil) {   // o pino do Boneco voa em arco até o aviso
             const Vec2 fim = a.golpe.area.centro;
             const float t = progresso;
@@ -2367,7 +2369,8 @@ void atualizarSala(Jogo& jogo, const EstadoEntrada& entrada, float dt) {
         atualizarPartida(p, *jogo.conteudo, comandos, dt);
         if (!atenderPedidosDoClube(jogo)) return;
         acompanharTelemetria(s, k == 0 ? dt : 0.0f);   // tempo real: uma vez por quadro, mesmo no ×4
-        for (IdSom som : p.sons) tocarEfeito(som);
+        // Sons iguais no mesmo quadro (4 caixas num golpe) ou em menos de 60 ms tocam uma vez só (feedback, 28/11).
+        for (const SomAgrupado& som : agruparSons(s.sons, p.sons, jogo.tempoTotal)) tocarEfeito(som.id, som.volume);
         p.sons.clear();
         if (p.trocouDeSala && k + 1 < passos) aoEntrarNaSala(jogo);
     }

@@ -44,6 +44,7 @@ constexpr int TOTAL_OPCOES_ASSISTIR = 3;
 struct EstadoSala {
     EstadoPartida partida;
     MemoriaPiloto piloto;            // estado do piloto automático (F10)
+    AgrupadorSons sons;              // sons iguais juntos tocam uma vez só (28/11)
     Vec2 camera;
     float tempoNome = 0.0f;          // mostra o nome da sala por alguns segundos ao entrar
     mutable CacheTerreno cache;      // só o render mexe (desenhar recebe const Jogo&)

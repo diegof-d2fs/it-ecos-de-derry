@@ -39,3 +39,19 @@ struct SomPcm {
 
 // Decodifica um arquivo WAV PCM 16 bits (mono ou estéreo) a partir dos bytes. Pura e testável.
 bool lerWav(const std::vector<std::uint8_t>& bytes, SomPcm& som, std::string& erro);
+
+// Agrupar sons repetidos (feedback de jogador, 28/11: "quebrar 4 caixas de uma vez não deveria tocar 4 áudios").
+// O mesmo som no mesmo quadro toca UMA vez, um pouco mais alto (+25% por repetição, no máximo 1,5×); o mesmo som de
+// novo em menos de SOM_INTERVALO_MINIMO segundos também é ignorado. Sons DIFERENTES tocam todos (são informação
+// diferente). Puro e testável; a cena da sala chama a cada quadro com o relógio de tempo real.
+constexpr float SOM_INTERVALO_MINIMO = 0.06f;
+constexpr float SOM_VOLUME_MAXIMO_AGRUPADO = 1.5f;
+struct SomAgrupado {
+    IdSom id = IdSom::Total;
+    float volume = 1.0f;
+};
+struct AgrupadorSons {
+    std::array<float, TOTAL_SONS> ultimoToque{};   // instante do último toque de cada som
+    std::array<bool, TOTAL_SONS> jaTocou{};
+};
+std::vector<SomAgrupado> agruparSons(AgrupadorSons& a, const std::vector<IdSom>& pedidos, float agora);

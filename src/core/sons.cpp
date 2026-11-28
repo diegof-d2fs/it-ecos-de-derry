@@ -99,3 +99,23 @@ bool lerWav(const std::vector<std::uint8_t>& b, SomPcm& som, std::string& erro) 
     erro = temFormato ? "WAV sem bloco 'data'" : "WAV sem bloco 'fmt '";
     return false;
 }
+
+std::vector<SomAgrupado> agruparSons(AgrupadorSons& a, const std::vector<IdSom>& pedidos, float agora) {
+    std::array<int, TOTAL_SONS> vezes{};
+    std::vector<IdSom> ordem;   // a ordem do primeiro pedido de cada som
+    for (IdSom id : pedidos) {
+        const int i = static_cast<int>(id);
+        if (i < 0 || i >= TOTAL_SONS) continue;
+        if (vezes[static_cast<std::size_t>(i)]++ == 0) ordem.push_back(id);
+    }
+    std::vector<SomAgrupado> tocar;
+    for (IdSom id : ordem) {
+        const std::size_t i = static_cast<std::size_t>(id);
+        if (a.jaTocou[i] && agora - a.ultimoToque[i] < SOM_INTERVALO_MINIMO) continue;
+        a.jaTocou[i] = true;
+        a.ultimoToque[i] = agora;
+        const float volume = 1.0f + 0.25f * static_cast<float>(vezes[i] - 1);
+        tocar.push_back({id, volume < SOM_VOLUME_MAXIMO_AGRUPADO ? volume : SOM_VOLUME_MAXIMO_AGRUPADO});
+    }
+    return tocar;
+}

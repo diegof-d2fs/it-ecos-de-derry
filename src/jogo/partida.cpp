@@ -826,8 +826,7 @@ void resolverGolpes(EstadoPartida& p) {
                 if (areaToca(g.area, hurtboxInimigo(ini))) golpeEmInimigo(p, g, ini);
             }
         }
-        const bool tocaBill = g.terreno ? pontoNaArea(g.area, p.bill.pes) : areaToca(g.area, hurtboxJogador(p.bill));
-        if (g.equipe != Equipe::Jogador && !jaAtingiu(ID_JOGADOR) && tocaBill) {
+        if (g.equipe != Equipe::Jogador && !jaAtingiu(ID_JOGADOR) && golpeAlcancaJogador(g, p.bill)) {
             golpeNoBill(p, g);
         }
     }
@@ -883,6 +882,7 @@ void atualizarAvisos(EstadoPartida& p, float dt) {
     for (Aviso& a : p.avisos) {
         a.tempoRestante -= dt;
         if (a.tempoRestante > 0.0f) continue;
+        a.golpe.anunciado = true;   // o chão mostrou onde: acerta pelos pés (golpeAlcancaJogador)
         Inimigo* origem = buscarVivo(p, a.golpe.origem);
         if (a.golpe.terreno) {   // o piso que cede não tem dono: acontece sempre
             p.golpes.push_back(a.golpe);
