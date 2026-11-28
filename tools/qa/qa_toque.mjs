@@ -76,6 +76,11 @@ try {
   for (let k = 1; k <= 6; k++) { await tocar('touchMove', [[150 + k * 12, 250, 1]]); await espera(60); }
   e = await estado();
   ok(e.eixos[0] > 0.5 && Math.abs(e.eixos[1]) < 0.3, `analógico para a direita: eixos ${e.eixos.map(v => v.toFixed(2))}`);
+  // A curva do dedo (28/11): meio raio já é velocidade máxima; dedo apoiado (bem perto do centro) não anda.
+  const curva = await p.js(`[window.ecosCurvaDoDedo(0.5, 0)[0], window.ecosCurvaDoDedo(0.3, 0)[0], window.ecosCurvaDoDedo(0.1, 0)[0],
+                            Math.hypot(...window.ecosCurvaDoDedo(0.4, 0.4))]`);
+  ok(curva[0] === 1 && curva[1] > 0.6 && curva[1] < 1 && curva[2] === 0 && curva[3] === 1,
+     `curva do dedo: meio raio = ${curva[0]}, 30% = ${curva[1].toFixed(2)}, 10% = ${curva[2]}, diagonal = ${curva[3].toFixed(2)}`);
   await espera(1800);
   const andando = await assinatura();
   const mudou = distancia(parado2, andando);

@@ -76,6 +76,21 @@
       fisicos().length === 0 && escondidoAMao);
   }
 
+  // ---------- curva de resposta do analógico (Diego, 28/11: "às vezes fica lento andando para os lados") ----------
+  // O jogo aplica uma zona morta de 25% feita para controle FÍSICO (folga mecânica) e reescala o resto: com o polegar a
+  // meio caminho da borda (0,54), o Bill andava a 39% da velocidade. No toque ninguém empurra até a borda. A curva: até
+  // 12% do raio, parado (dedo apoiado); depois sobe e, a partir da METADE do raio, é velocidade máxima. O valor enviado já
+  // compensa a zona morta do jogo (0,25 + 0,75 × velocidade), então a velocidade final é exatamente a da curva.
+  const ZONA_MORTA_JOGO = 0.25, PARADO_ATE = 0.12, CHEIO_EM = 0.5;
+  function curvaDoDedo(x, y) {
+    const f = Math.min(1, Math.hypot(x, y));
+    if (f <= PARADO_ATE) return [0, 0];
+    const velocidade = Math.min(1, (f - PARADO_ATE) / (CHEIO_EM - PARADO_ATE));
+    const saida = velocidade >= 1 ? 1 : ZONA_MORTA_JOGO + (1 - ZONA_MORTA_JOGO) * velocidade;
+    return [x / f * saida, y / f * saida];
+  }
+  window.ecosCurvaDoDedo = curvaDoDedo;   // para o QA
+
   // ---------- o modo da tela (Diego, 28/11): só os botões que aquela tela usa ----------
   // jogo: todos; menu: A Confirmar e B Voltar; cartao (memory card): também RB Apagar; historia: A Avançar e B Pular.
   // As letras ficam no mesmo lugar (memória do polegar); muda o que aparece e o nome da ação.
@@ -194,7 +209,8 @@
       manager.on('move', (evt) => {
         const v = evt.data && evt.data.vector;
         if (!v) return;
-        virtual.axes = [Math.max(-1, Math.min(1, v.x)), Math.max(-1, Math.min(1, -v.y)), 0, 0];   // Y da Gamepad API: para baixo
+        const [x, y] = curvaDoDedo(v.x, -v.y);   // Y da Gamepad API: para baixo
+        virtual.axes = [x, y, 0, 0];
         virtual.timestamp = performance.now();
       });
       manager.on('start', () => { repouso.hidden = true; });   // o analógico de verdade aparece sob o dedo
