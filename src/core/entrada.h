@@ -31,6 +31,9 @@ struct EstadoEntrada {
     std::array<bool, TOTAL_COMANDOS> segurando{};
     std::array<bool, TOTAL_COMANDOS> pressionou{};   // borda de descida neste quadro lógico
     std::array<bool, TOTAL_COMANDOS> soltou{};       // borda de subida neste quadro lógico
+    // Segurado na troca de cena (limparEntrada): só volta a valer depois de solto. Sem isso, o A que confirmou "Voltar
+    // ao menu principal" virava um aperto novo no menu e abria "Novo jogo" (a dificuldade), relato do Diego, 28/11.
+    std::array<bool, TOTAL_COMANDOS> travado{};
     Vec2 eixo;                                       // movimento -1..1, já normalizado
     Dispositivo ultimoUsado = Dispositivo::Teclado;
     bool gamepadConectado = false;

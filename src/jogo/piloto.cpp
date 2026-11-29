@@ -679,7 +679,8 @@ bool missao(const EstadoPartida& p, MemoriaPiloto& m, EstadoEntrada& e) {
         if (tocarAltar(p, m, e)) return true;
         if (derrubarParedeRachada(p, m, e)) return true;
         // Loja: entregar a manivela (a grade abre) e comprar o que vale a pena.
-        const bool manivela = p.inventario.quantidades[static_cast<std::size_t>(TipoItem::Manivela)] > 0 && !p.manivelaEntregue;
+        const bool manivela = p.inventario.quantidades[static_cast<std::size_t>(TipoItem::Manivela)] > 0 && !p.manivelaEntregue &&
+                              salaTemGrade(p.sala);   // só onde há grade (a banca do Covil, v1.1.1, só vende)
         if (manivela || (!m.lojaFeita && ofertaPreferidaDoPiloto(p) >= 0)) {
             if (falarComAmigo(p, m, e, eliasProximo(p) != nullptr, manivela ? "Entregar a manivela" : "Comprar com o Elias",
                               QualNpc::Elias)) {

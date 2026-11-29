@@ -888,7 +888,7 @@ void atualizarMenu(Jogo& jogo, const EstadoEntrada& entrada, float) {
 }
 
 void desenharMenu(const Jogo& jogo, Canvas& canvas) {
-    definirControleNaAjuda(jogo.entrada.ultimoUsado == Dispositivo::Gamepad);   // rodapés pelo dispositivo em uso
+    definirControleNaAjuda(nomesDeControle(jogo));   // rodapés pelo dispositivo em uso
     // T03: a tela atual escolhe a função de desenho por uma tabela de ponteiros para função.
     using Desenho = void (*)(const Jogo&, Canvas&);
     static const Desenho TELAS[] = {desenharPrincipal, desenharConfirmarNovo, desenharDificuldade, desenharComoJogar,

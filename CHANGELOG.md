@@ -11,6 +11,17 @@ Todas as mudanças que chegam a quem joga ficam registradas aqui. O formato segu
 A versão fica no arquivo `VERSAO`, aparece no canto do menu inicial e vai junto com cada feedback da web. Cada
 versão publicada tem uma tag `vX.Y.Z` no git e uma pasta própria na AWS, o que permite voltar à anterior.
 
+## [1.2.0] - 28/11/2026
+
+### Novidades
+- **A última banca do Elias**: na escada de brinquedos, a primeira sala do Covil, dá para comprar antes de enfrentar o
+  Pennywise IV.
+
+### Correções
+- No Clube, "Voltar ao menu principal" confirmado com Enter ou com o A do controle abria a escolha de dificuldade: o
+  botão ainda apertado contava como um aperto novo no menu. Agora o botão segurado na troca de tela só vale depois de solto.
+- No celular, o primeiro diálogo do prólogo falava das teclas do PC ("Use WASD"); agora fala do analógico da tela.
+
 ## [1.1.0] - 28/11/2026
 
 ### Novidades

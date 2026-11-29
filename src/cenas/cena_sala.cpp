@@ -2573,7 +2573,7 @@ void desenharSala(const Jogo& jogo, Canvas& canvas) {
     const float camX = static_cast<float>(paraTela(canvas, s.camera.x)) / static_cast<float>(canvas.escala);
     const float camY = static_cast<float>(paraTela(canvas, s.camera.y)) / static_cast<float>(canvas.escala);
 
-    definirControleNaAjuda(jogo.entrada.ultimoUsado == Dispositivo::Gamepad);
+    definirControleNaAjuda(nomesDeControle(jogo));
     limpar(canvas, rgb(0, 0, 0));
     prepararCacheTerreno(s.cache, p.sala, r, canvas.escala);
     desenharTerreno(canvas, s.cache, p.sala, r, camX, camY);
@@ -2645,7 +2645,7 @@ void desenharSala(const Jogo& jogo, Canvas& canvas) {
     if (s.menuAssistir) desenharMenuAssistir(jogo, canvas, r, s.cursorAssistir);
     if (p.pendencia == Pendencia::Inventario) desenharTelaInventario(jogo, canvas, r, p, jogo.tempoTotal);
     if (p.pendencia == Pendencia::Mapa) desenharTelaMapa(jogo, canvas, r, p);
-    desenharDialogo(jogo, canvas, r, p, jogo.entrada.ultimoUsado == Dispositivo::Gamepad, jogo.tempoTotal);
+    desenharDialogo(jogo, canvas, r, p, nomesDeControle(jogo), jogo.tempoTotal);
     desenharEscolhaEco(jogo, canvas, r, p, jogo.tempoTotal);
     desenharLoja(jogo, canvas, r, p);
     if (p.pendencia == Pendencia::Mural) desenharTelaMural(jogo, canvas, r, p, jogo.perfil, jogo.tempoTotal);

@@ -1339,7 +1339,7 @@ void concluirResgate(EstadoPartida& p, const Conteudo& c, ObjetoSala& o) {
 // Elias: com a manivela, ele abre a grade (alteração de mapa por NPC, F19); senão, a loja.
 void atenderElias(EstadoPartida& p, const Conteudo& c) {
     int& manivelas = p.inventario.quantidades[static_cast<std::size_t>(TipoItem::Manivela)];
-    if (manivelas > 0 && !p.manivelaEntregue) {
+    if (manivelas > 0 && !p.manivelaEntregue && salaTemGrade(p.sala)) {   // a banca do Covil não tem grade: só vende
         --manivelas;
         p.manivelaEntregue = true;
         int abertas = 0;
@@ -2079,6 +2079,18 @@ const std::string& nomeDoNpc(const EstadoPartida& p, const ObjetoSala& o) {
     return p.sala.modelo->npcs[static_cast<std::size_t>(o.codigo - '0')];
 }
 
+bool salaTemElias(const EstadoPartida& p) {
+    for (const ObjetoSala& o : p.sala.objetos)
+        if (nomeDoNpc(p, o) == "elias") return true;
+    return false;
+}
+
+bool salaTemGrade(const SalaViva& sala) {
+    for (const Tile& t : sala.tiles)
+        if (t.tipo == TipoTile::Grade) return true;
+    return false;
+}
+
 const ObjetoSala* eliasProximo(const EstadoPartida& p) {
     if (p.noClube || p.noPrologo) return nullptr;
     for (const ObjetoSala& o : p.sala.objetos) {
@@ -2384,7 +2396,7 @@ void entrarNaSala(EstadoPartida& p, const Conteudo& c, int indice, const PortaSa
     }
     // Loja do Elias: as ofertas desta visita (PRD §11.3).
     p.loja.clear();
-    if (p.sala.modelo->tipo == TipoSala::Loja) p.loja = montarLoja(p, p.rngGerador);
+    if (p.sala.modelo->tipo == TipoSala::Loja || salaTemElias(p)) p.loja = montarLoja(p, p.rngGerador);   // e o Covil (v1.1.1)
     // Refúgio (área segura): cura ao entrar (PRD §5.2).
     if (p.sala.modelo->tipo == TipoSala::Refugio) {
         const int cura = p.bill.stats.hpMax * CURA_REFUGIO_PCT / 100;

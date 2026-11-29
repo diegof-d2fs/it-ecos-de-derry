@@ -424,6 +424,8 @@ bool dentroDeLuzMorta(const EstadoPartida& p, Vec2 pos);
 int indiceDoClube(const Conteudo& c);   // −1 = não há
 // O Elias ao alcance (NPC "elias"), ou nullptr.
 const ObjetoSala* eliasProximo(const EstadoPartida& p);
+bool salaTemElias(const EstadoPartida& p);   // a sala tem a banca do Elias (as lojas e, desde a v1.1.1, o Covil)
+bool salaTemGrade(const SalaViva& sala);       // há grade para a manivela abrir
 // Nome do NPC (npc=<d> <nome>) de um objeto '1'..'9' ("" se não é NPC).
 const std::string& nomeDoNpc(const EstadoPartida& p, const ObjetoSala& o);
 // Altar de Eco ainda aceso ao alcance, ou nullptr.

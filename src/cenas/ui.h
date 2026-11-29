@@ -45,6 +45,9 @@ constexpr int ID_TOQUE_VOLTAR = 1000, ID_TOQUE_ESQUERDA = 1001, ID_TOQUE_DIREITA
 constexpr int ID_TOQUE_SIM = 100, ID_TOQUE_NAO = 101;   // as janelas "Tem certeza?"
 // Celular ou tablet sem controle físico: as telas desenham os botões de toque e os rodapés de toque.
 bool mostrarToque(const Jogo& jogo);
+// Os textos falam dos botões do controle (e não do teclado)? Também no celular sem controle físico: o controle da tela
+// é o do Xbox. Antes, o 1º diálogo do prólogo dizia "Use WASD" no celular (28/11).
+bool nomesDeControle(const Jogo& jogo);
 // Registra uma zona tocável da cena que está sendo desenhada (só vale para a do topo).
 void registrarZona(const Jogo& jogo, Retangulo area, int id);
 // O id escolhido neste passo (o dedo soltou na zona em que encostou), ou −1; e o id sob o dedo (para acender).

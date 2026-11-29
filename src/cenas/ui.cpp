@@ -127,6 +127,7 @@ std::vector<std::wstring> quebrarLinhas(Canvas& canvas, const Fonte& fonte, cons
 
 // ---------- menus por toque (28/11, Parte A 1b) ----------
 bool mostrarToque(const Jogo& jogo) { return jogo.telaDeToque && !jogo.controleFisico; }
+bool nomesDeControle(const Jogo& jogo) { return jogo.entrada.ultimoUsado == Dispositivo::Gamepad || mostrarToque(jogo); }
 
 void registrarZona(const Jogo& jogo, Retangulo area, int id) {
     if (jogo.donoDesenho < 0) return;

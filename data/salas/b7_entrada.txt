@@ -1,13 +1,15 @@
 # Etapa 15: a antecâmara do Covil (PRD §4.5). Aqui passa a cena "Capítulo 7: O Covil"; a porta leva à arena.
+# v1.1.1 (pedido do Diego, 28/11): o Elias montou a última banca aqui, para comprar antes do Pennywise IV.
 id=b7_entrada
 nome=O Covil: a escada de brinquedos
 bioma=7
 tipo=entrada
+npc=1 elias
 mapa:
 ##########################
 ##########################
 #........................#
-#........................#
+#...........1............#
 #.......,,,,,,,,,,.......#
 #.......,,,,,,,,,,.......#
 #...E....................L
