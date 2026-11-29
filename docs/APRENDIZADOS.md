@@ -357,3 +357,14 @@ Registro acumulado de lições que valem para as próximas etapas. Formato: **li
 222. **Toda ação que pode não sair precisa dizer por quê**: Especial em recarga e lanterna sem carga eram silêncio, que o jogador lê como atraso.
 223. **Sinal de estado não pode depender só de uma cor sutil**: moldura cinza × dourada não foi percebida. Estado importante pede forma (cadeado) ou movimento (brilho).
 224. **Efeito que nasce de um dano não deve vir do mesmo canal que conta o dano**: a queimadura do Fogo controlado usa `origem` nula para não alimentar Livro de pássaros, Marreta e Prata.
+
+## Da v1.1.0 — ratos, menus e publicação (28/11/2026)
+
+225. **Uma prévia com versão fixa não pode reutilizar o endereço do `.wasm`**: o navegador guarda scripts e dados por 24 h. Cada envio da prévia ganha uma chave nova nos endereços; a versão pública continua em pasta imutável.
+226. **Invalidação criada ainda não é invalidação concluída**: o publicador precisa esperar o CloudFront terminar antes de dizer que a versão nova ou o rollback está pronto.
+227. **O Emscripten minifica o HTML depois de aplicar a shell**: o `sed` que procurava `window.ecosCacheTag = '...'` falhou, pois o pacote real tinha `window.ecosCacheTag="..."`. Testar o arquivo final de `build-web`, inclusive no ensaio do publicador.
+228. **Uma exceção de golpe não pode cair no caminho comum logo depois**: o estouro de brasa atingia o mesmo inimigo duas vezes no quadro. O cálculo agora usa um único teste de colisão.
+229. **Telas diferentes da mesma escolha devem compartilhar o desenho**: a dificuldade repaginada aparecia no menu inicial, mas o alçapão ainda tinha a lista antiga. As três cartas agora vêm de uma função comum.
+230. **Inimigo que só pode atacar uma vez precisa de uma saída finita**: o filhote da Neibolt fugia por 20 s, voltava a perseguir e recomeçava a fuga para sempre. Na seed 79190 da `b3_c04`, o piloto ficou 180 s atrás dele. Depois da mordida, o filhote foge por 2 s e sai da sala; a seed e o teste de todas as salas voltaram a passar.
+231. **Inimigo que nasce de outro tem de nascer pelo mesmo caminho que anda**: os filhotes surgiam 12 a 14 px ao lado da mãe sem olhar o mapa; com a mãe encostada na parede, o filhote nascia DENTRO dela e a sala nunca terminava (seed 15434, `b3_c01`, no Fácil). Agora saem dos pés da mãe com `moverComColisao`, e um teste põe o rato a um fio da parede.
+232. **O piloto não pode entrar num aviso aceso, só sair dele**: na `b6_c02` os dois jatos da mesma linha disparam alternados e o ladrão ficou encostado na parede logo abaixo. O piloto cruzava a faixa, levava o jato, era empurrado e voltava no mesmo ritmo dos jatos (empate eterno, seed 18 no Difícil). Agora, fora de perigo, ele espera na beira o aviso apagar, como uma pessoa. Para achar isso, o rastro quadro a quadro mostrou o Bill andando 63 px em 0,1 s: empurrão de golpe, não caminhada.

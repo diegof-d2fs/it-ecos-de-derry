@@ -64,6 +64,10 @@ TESTE(piloto_limpa_e_sai_de_todas_as_salas_reais) {
             mortes += r.morreu ? 1 : 0;
             trav += r.travamentos;
             tempo += r.segundos;
+            if (!r.saiu) std::printf("      não saiu: %s seed %llu (%s, %.0f s, %d travamentos, %d abates)\n",
+                                      c.salas[static_cast<std::size_t>(s)].id.c_str(),
+                                      static_cast<unsigned long long>(seed * 7919u), r.morreu ? "morreu" : "vivo",
+                                      r.segundos, r.travamentos, r.abates);
         }
         sucessos += ok;
         std::printf("    %-20s %2d/10 saiu · %d mortes · %d travamentos · média %.0f s\n",

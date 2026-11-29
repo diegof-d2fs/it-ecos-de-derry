@@ -54,6 +54,7 @@ struct Jogador {
     bool pactoUsado = false;          // já levantou com um pacto (contorno vermelho até o fim)
     float preso = 0.0f;               // > 0: preso pela faixa da Múmia (não anda nem dá dash; ataca)
     float lento = 0.0f;               // > 0: agarrado pelo Afogado (anda a 50%; o dash continua)
+    float lentoRato = 0.0f;           // > 0: poça do Rato do ralo (anda a 65%; dash continua)
     bool naPoca = false;              // pisando numa poça do Afogado (a partida marca a cada passo)
     int cargasLanterna = CARGAS_LANTERNA_INICIAIS;
     int cargasMaximo = CARGAS_LANTERNA_MAXIMO;   // limite da Bateria (talento Lanterna reforçada sobe)

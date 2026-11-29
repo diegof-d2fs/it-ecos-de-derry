@@ -51,6 +51,18 @@ mudar() {
     if [ "$ENSAIO" = "1" ]; then echo "[ensaio] aws $*"; else aws "$@"; fi
 }
 
+# Só anuncia a publicação depois que todas as bordas do CloudFront deixarem de servir a versão anterior.
+invalidar() {
+    local caminho="$1" id
+    if [ "$ENSAIO" = "1" ]; then
+        mudar cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "$caminho"
+        return
+    fi
+    id=$(aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "$caminho" --query Invalidation.Id --output text)
+    aws cloudfront wait invalidation-completed --distribution-id "$DIST_ID" --id "$id"
+    echo "cache CloudFront atualizado ($id)"
+}
+
 DIST_ID=""
 if [ -f "$ESTADO" ]; then DIST_ID=$(python -c "import json;print(json.load(open('$ESTADO')).get('distribuicao',''))" 2>/dev/null || true); fi
 
@@ -105,9 +117,9 @@ enviar_pasta() {
     mudar s3 cp "$DIST/manifest.webmanifest" "$P/manifest.webmanifest" --content-type "application/manifest+json" --cache-control "max-age=300" --only-show-errors
     mudar s3 sync "$DIST/icones" "$P/icones" --content-type "image/png" --cache-control "max-age=86400" --only-show-errors
     mudar s3 cp "$DIST/menu.jpg" "$P/menu.jpg" --content-type "image/jpeg" --cache-control "max-age=86400" --only-show-errors
-    mudar s3 cp "$DIST/config.json" "$P/config.json" --content-type "application/json" --cache-control "no-cache" --only-show-errors
+    mudar s3 cp "$DIST/config.json" "$P/config.json" --content-type "application/json" --cache-control "no-store, max-age=0" --only-show-errors
     mudar s3 sync "$DIST/assets/musics" "$P/assets/musics" --content-type "audio/mpeg" --cache-control "max-age=86400" --only-show-errors
-        mudar s3 cp "$DIST/index.html" "$P/index.html" --content-type "text/html; charset=utf-8" --cache-control "no-cache" --only-show-errors
+        mudar s3 cp "$DIST/index.html" "$P/index.html" --content-type "text/html; charset=utf-8" --cache-control "no-store, max-age=0" --only-show-errors
 }
 
 # Coloca uma versão guardada no ar: troca o origin path, espera a distribuição propagar e limpa o cache.
@@ -139,7 +151,7 @@ PY
         echo "esperando o CloudFront propagar (alguns minutos)..."
         aws cloudfront wait distribution-deployed --id "$DIST_ID"
     fi
-    mudar cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/*" --query Invalidation.Id --output text
+    invalidar "/*"
     local hist="$TMP/historico.txt"
     { ler_historico; echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $versao (antes: $antes)"; } > "$hist"
     mudar s3 cp "$hist" "s3://$BUCKET/$HISTORICO" --content-type "text/plain; charset=utf-8" --only-show-errors
@@ -234,15 +246,22 @@ if [ "$MODO" = "publicar" ] || [ "$MODO" = "previa" ]; then
 fi
 DIST="web/dist"
 if [ "$MODO" = "publicar" ] || [ "$MODO" = "previa" ]; then
+    CACHE_TAG="$VERSAO_ARQ"
+    # A prévia é sobrescrita várias vezes com a mesma VERSAO -dev. Cada envio precisa de um endereço novo no
+    # navegador; só a versão de lançamento é imutável e usa o número da versão como chave de cache.
+    if [ "$MODO" = "previa" ]; then CACHE_TAG="$VERSAO_ARQ-$(date -u +%Y%m%d%H%M%S)-$$"; fi
     rm -rf "$DIST" && mkdir -p "$DIST/assets/musics"
     cp build-web/index.html build-web/index.js build-web/index.wasm build-web/index.data build-web/auth.js build-web/menu.jpg "$DIST/"
     cp build-web/toque.js "$DIST/" && mkdir -p "$DIST/vendor" && cp build-web/vendor/* "$DIST/vendor/"
     cp build-web/manifest.webmanifest "$DIST/" && mkdir -p "$DIST/icones" && cp build-web/icones/*.png "$DIST/icones/"
     cp web/config.local.json "$DIST/config.json"
     cp assets/musics/*.mp3 "$DIST/assets/musics/"
-    # O <script src=index.js> é gerado pelo Emscripten: ganha a versão aqui (o resto já vem da shell.html).
-    sed -i -E "s#(src=\"?)index\\.js(\"?)#\\1index.js?v=$VERSAO_ARQ\\2#" "$DIST/index.html"
-    grep -q "index.js?v=$VERSAO_ARQ" "$DIST/index.html" || { echo "Não consegui pôr a versão no index.js do index.html." >&2; exit 1; }
+    # O <script src=index.js> é gerado pelo Emscripten. O HTML da prévia recebe uma chave exclusiva
+    # tanto nos scripts/imagens quanto no locateFile que carrega index.wasm e index.data.
+    sed -i "s#?v=$VERSAO_ARQ#?v=$CACHE_TAG#g; s#ecosCacheTag=\"$VERSAO_ARQ\"#ecosCacheTag=\"$CACHE_TAG\"#" "$DIST/index.html"
+    sed -i -E "s#(src=\"?)index\\.js(\"?)#\\1index.js?v=$CACHE_TAG\\2#" "$DIST/index.html"
+    grep -q "index.js?v=$CACHE_TAG" "$DIST/index.html" || { echo "Não consegui pôr a chave de cache no index.js." >&2; exit 1; }
+    grep -Fq "window.ecosCacheTag=\"$CACHE_TAG\"" "$DIST/index.html" || { echo "Não consegui pôr a chave de cache no WebAssembly." >&2; exit 1; }
     echo "pacote $VERSAO: $(du -sh "$DIST" | cut -f1)"
 fi
 
@@ -289,7 +308,7 @@ if [ "$MODO" = "previa" ]; then
     [ -n "$DIST_ID" ] || { echo "Falta $ESTADO (distribuição)." >&2; exit 1; }
     garantir_previa
     enviar_pasta "s3://$BUCKET/releases/previa"
-    mudar cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/previa/*" --query Invalidation.Id --output text
+    invalidar "/previa/*"
     echo "prévia $VERSAO_ARQ (o jogo no ar continua: $(versao_no_ar))"
     echo "  https://ecosdederry.click/previa/index.html?jogar"
     exit 0

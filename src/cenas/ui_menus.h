@@ -32,6 +32,9 @@ void barraOrnada(Canvas& canvas, float x, float y, float w, float h, float fraca
 void tituloDeSecao(Canvas& canvas, const Recursos& r, float cx, float y, float largura, const std::wstring& texto);
 // Brilho quente atrás do que está selecionado (lanterna).
 void brilhoDeSelecao(Canvas& canvas, float cx, float cy, float rx, float ry, float tempo);
+// As mesmas três cartas no menu inicial e no alçapão do Clube.
+Retangulo areaToqueCartaDificuldade(int indice);
+void desenharCartasDificuldade(Canvas& canvas, const Recursos& r, const Fonte& fonte, int cursor, float tempo);
 // Qualquer frame de um sprite desenhado num retângulo lógico (escala livre, vizinho mais próximo).
 void desenharFrameEm(Canvas& canvas, const Sprite& s, int coluna, int linha, float x, float y, float w, float h,
                      std::uint8_t opacidade = 255);

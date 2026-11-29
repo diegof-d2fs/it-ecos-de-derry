@@ -49,7 +49,7 @@ const ListaBioma INIMIGOS_POR_BIOMA[8] = {
     {{{TipoInimigo::Espectro, 3}, {TipoInimigo::Sanguessuga, 2}, {TipoInimigo::Rato, 2}, {TipoInimigo::Sombra, 2}}, 4},  // 5 siderúrgica (PRD §9, 13.2)
     // 6 cisterna (PRD §9, Etapa 14.1): o Espectro some e reaparece entre as colunas; o Boneco atira de longe
     // por cima da água funda; a Sombra quebra o entulho; o balão estoura no meio do grupo.
-    {{{TipoInimigo::Espectro, 3}, {TipoInimigo::Boneco, 3}, {TipoInimigo::Sombra, 2}, {TipoInimigo::Balao, 2}}, 4},
+    {{{TipoInimigo::Espectro, 3}, {TipoInimigo::Boneco, 3}, {TipoInimigo::Sombra, 2}, {TipoInimigo::Rato, 2}}, 4},
     {{{TipoInimigo::Balao, 3}, {TipoInimigo::Sombra, 2}, {TipoInimigo::Rato, 1}}, 3},          // 7 covil
 };
 
@@ -231,6 +231,22 @@ void iniciarOnda(EstadoPartida& p) {
         const Vec2 pos = somar(centroCelula(c), Vec2{static_cast<float>(intervalo(p.rng, -6, 6)),
                                                       static_cast<float>(intervalo(p.rng, -4, 4))});
         Inimigo novo = criarInimigo(tipo, p.proximoId++, pos);
+        if (tipo == TipoInimigo::Rato) {
+            int forma = m.bioma == 7 ? intervalo(p.rng, 2, 6) : std::clamp(m.bioma, 1, 6);
+            if (forma == 6 && p.reiRatosNaSala) forma = m.bioma == 6 ? 5 : intervalo(p.rng, 2, 5);
+            if (forma == 6) p.reiRatosNaSala = true;
+            novo.formaRato = forma;
+            novo.formaRatoDestino = forma;
+            if (m.bioma >= 2 && m.bioma <= 6 && (p.ratosEvoluidos & (1u << m.bioma)) == 0) {
+                p.ratosEvoluidos |= 1u << m.bioma;
+                if (p.pontoDaSala.valido) p.pontoDaSala.ratosEvoluidos = p.ratosEvoluidos;
+                novo.formaRato = m.bioma - 1;
+                novo.formaRatoDestino = forma;
+                novo.evoluindoRato = 1.2f;
+                novo.surgindo = 0.0f;
+            }
+            if (forma == 6) novo.hp = aplicarPorcentagem(novo.hp, 200);
+        }
         // Escala por bioma (Etapa 11.5): Bill cresce de bioma em bioma (nível, Ecos, melhorias); os
         // inimigos comuns também, para a pressão não cair (a Neibolt tirava menos vida que o Barrens).
         novo.forcaPct = 100 + ESCALA_INIMIGO_POR_BIOMA_PCT * std::max(0, m.bioma - 1);
@@ -241,6 +257,7 @@ void iniciarOnda(EstadoPartida& p) {
         novo.hp = aplicarPorcentagem(novo.hp, p.ajustes.forcaInimigos);
         novo.forcaPct = aplicarPorcentagem(novo.forcaPct, p.ajustes.forcaInimigos);
         novo.velocidadePct = p.ajustes.velocidadeInimigos;
+        if (tipo == TipoInimigo::Rato && novo.formaRatoDestino == 6) novo.velocidadePct = aplicarPorcentagem(novo.velocidadePct, 71);
         if (p.eliteNaSala && p.ondaAtual == std::min(2, m.ondas)) {   // a elite vem na onda do meio
             novo.elite = true;
             novo.hp = aplicarPorcentagem(novo.hp, 100 + ELITE_VIDA_EXTRA_PCT);
@@ -551,19 +568,32 @@ void golpeEmInimigo(EstadoPartida& p, Golpe& g, Inimigo& ini) {
         ini.vivo = false;   // a morte acontece UMA vez: o golpe nunca atinge um morto
         ++p.stats.K;
         p.sons.push_back(IdSom::MorteInimigo);
-        ganharXp(p, ini.elite ? par.xp * 2 : par.xp);
+        ganharXp(p, ini.filhoteRato ? std::max(1, par.xp / 4) : (ini.elite ? par.xp * 2 : par.xp));
+        if (ini.tipo == TipoInimigo::Rato && !ini.filhoteRato && (ini.formaRato == 3 || ini.formaRato == 5)) {
+            Aviso a;
+            a.tempoTotal = a.tempoRestante = ini.formaRato == 3 ? 0.4f : 0.8f;
+            a.golpe.id = p.proximoGolpe++;
+            a.golpe.origem = ini.id;
+            a.golpe.area = areaCirculo(ini.pes, ini.formaRato == 3 ? 20.0f : 40.0f);
+            a.golpe.terreno = true;   // o efeito continua mesmo depois que o rato morre
+            a.golpe.rolaAcerto = false;
+            a.golpe.poderRato = ini.formaRato;
+            a.golpe.dano = ini.formaRato == 3 ? std::max(1, ini.hpMax * 3 / 10) : 10;
+            if (ini.formaRato == 5) a.golpe.equipe = Equipe::Todos;
+            p.avisos.push_back(a);
+        }
         if (ini.itemCarregado >= 0) {   // o ladrão caiu: o item volta ao chão onde ele estava
             soltarItem(p, static_cast<TipoItem>(ini.itemCarregado), ini.qtdCarregada, ini.pes, celulaLivrePerto(p, ini.pes, 0));
             texto(p, {ini.pes.x, ini.pes.y - 40.0f}, "Recuperado!", TipoTexto::Info);
             ini.itemCarregado = -1;
         }
         // Drop: a chance vem da dificuldade (SDD §24.2); o item pula para perto de onde caiu.
-        if (sortearPorcentagem(p.rng, p.ajustes.chanceDrop)) {
+        if (!ini.filhoteRato && sortearPorcentagem(p.rng, p.ajustes.chanceDrop)) {
             const ItemSorteado s = sortearDrop(p.rng, p.ajustes.pesoKit);
             soltarItem(p, s.tipo, s.quantidade, ini.pes, celulaLivrePerto(p, ini.pes, 0));
         }
         // Moedas: rolagem À PARTE do drop (a Loja do Elias precisa de uma economia; Etapa 8.5).
-        if (sortearPorcentagem(p.rng, p.ajustes.chanceMoedaAbate)) {
+        if (!ini.filhoteRato && sortearPorcentagem(p.rng, p.ajustes.chanceMoedaAbate)) {
             soltarItem(p, TipoItem::Moeda, intervalo(p.rng, MOEDAS_ABATE_MIN, MOEDAS_ABATE_MAX), ini.pes, celulaLivrePerto(p, ini.pes, 0));
         }
     }
@@ -830,7 +860,7 @@ void resolverGolpes(EstadoPartida& p) {
             for (Inimigo& ini : p.inimigos) {
                 if (!podeSerAtingido(ini) || ini.id == g.origem || jaAtingiu(ini.id)) continue;
                 if (ini.aliado > 0.0f && g.equipe == Equipe::Jogador) continue;   // Imitação: está do lado de Bill
-                if (g.terreno) {   // armadilha: só terrestres comuns, pelos pés
+                if (g.terreno && g.poderRato != 5) {   // armadilha: só terrestres comuns, pelos pés
                     const ParametrosInimigo& par = parametrosDe(ini.tipo);
                     if (!par.voa && !par.chefe && pontoNaArea(g.area, ini.pes)) golpeEmInimigo(p, g, ini);
                     continue;
@@ -894,7 +924,31 @@ void atualizarAvisos(EstadoPartida& p, float dt) {
     for (Aviso& a : p.avisos) {
         a.tempoRestante -= dt;
         if (a.tempoRestante > 0.0f) continue;
+        if (a.golpe.poderRato == 3) {
+            int filhotes = 0;
+            for (const Inimigo& i : p.inimigos) filhotes += i.vivo && i.filhoteRato;
+            for (int n = 0; n < 2 && filhotes < 6 && hostisVivos(p) < MAXIMO_HOSTIS; ++n, ++filhotes) {
+                // Do ponto onde o rato caiu, andando com colisão (nunca dentro da parede; seed 15434, 28/11).
+                const Vec2 lugar = moverComColisao(p.sala, a.golpe.area.centro, CAIXA_INIMIGO, {n ? 12.0f : -12.0f, 0.0f}, false);
+                Inimigo f = criarInimigo(TipoInimigo::Rato, p.proximoId++, lugar);
+                f.formaRato = f.formaRatoDestino = 3;
+                f.filhoteRato = true;
+                f.hp = f.hpMax = a.golpe.dano;
+                f.velocidadePct = aplicarPorcentagem(p.ajustes.velocidadeInimigos, 120);
+                f.surgindo = 0.4f;
+                p.inimigos.push_back(f);
+            }
+            continue;
+        }
         a.golpe.anunciado = true;   // o chão mostrou onde: acerta pelos pés (golpeAlcancaJogador)
+        if (a.golpe.poderRato == 5) {
+            EfeitoAtaque e;
+            e.area = a.golpe.area;
+            e.atacante = TipoInimigo::Rato;
+            e.poderRato = 5;
+            e.vida = DURACAO_EFEITO_ATAQUE;
+            p.efeitosAtaque.push_back(e);
+        }
         Inimigo* origem = buscarVivo(p, a.golpe.origem);
         if (a.golpe.terreno) {   // o piso que cede não tem dono: acontece sempre
             p.golpes.push_back(a.golpe);
@@ -965,6 +1019,7 @@ void atualizarTextos(EstadoPartida& p, float dt) {
 
 void atualizarOndas(EstadoPartida& p, float dt) {
     if (p.salaConcluida || p.festaAtiva || hostisVivos(p) > 0) return;   // a festa termina pelo relógio dela
+    for (const Aviso& a : p.avisos) if (a.golpe.poderRato == 3 || a.golpe.poderRato == 5) return;
     p.timerOnda -= dt;
     if (p.timerOnda > 0.0f) return;
     if (p.ondaAtual < p.sala.modelo->ondas) {
@@ -989,7 +1044,7 @@ Vec2 refugioDoLadrao(const EstadoPartida& p) {
 
 void atualizarLadroes(EstadoPartida& p, float dt) {
     for (Inimigo& rato : p.inimigos) {
-        if (rato.tipo != TipoInimigo::Rato || !rato.vivo || rato.surgindo > 0.0f) continue;
+        if (rato.tipo != TipoInimigo::Rato || rato.filhoteRato || !rato.vivo || rato.surgindo > 0.0f) continue;
         if (rato.itemCarregado >= 0) {
             // Fugindo com o item: fora da luz por 8 s, some com ele (sem XP: ninguém o venceu).
             rato.tempoSemSerVisto = estaVisivel(p.visao, rato.pes) ? 0.0f : rato.tempoSemSerVisto + dt;
@@ -1079,6 +1134,29 @@ void atualizarPocas(EstadoPartida& p, float dt) {
     p.pocas.erase(std::remove_if(p.pocas.begin(), p.pocas.end(), [](const Poca& o) { return o.vida <= 0.0f; }), p.pocas.end());
     p.bill.naPoca = std::any_of(p.pocas.begin(), p.pocas.end(),
                                 [&](const Poca& o) { return comprimento(subtrair(o.pos, p.bill.pes)) <= RAIO_POCA; });
+}
+
+void atualizarRastrosRato(EstadoPartida& p, float dt) {
+    for (Inimigo& r : p.inimigos) {
+        if (!r.vivo || r.tipo != TipoInimigo::Rato || r.formaRato != 4 || r.filhoteRato ||
+            r.surgindo > 0.0f || r.evoluindoRato > 0.0f || !r.andando) continue;
+        r.timerRastro -= dt;
+        if (r.timerRastro > 0.0f) continue;
+        r.timerRastro = 0.3f;
+        int quantas = 0;
+        bool perto = false;
+        for (const RastroRato& o : p.rastrosRato) if (o.dono == r.id) {
+            ++quantas;
+            perto |= comprimento(subtrair(o.pos, r.pes)) < 14.0f;
+        }
+        if (quantas < 6 && !perto) p.rastrosRato.push_back({r.pes, r.id, 3.0f});
+    }
+    for (RastroRato& o : p.rastrosRato) o.vida -= dt;
+    p.rastrosRato.erase(std::remove_if(p.rastrosRato.begin(), p.rastrosRato.end(),
+                                      [](const RastroRato& o) { return o.vida <= 0.0f; }), p.rastrosRato.end());
+    for (const RastroRato& o : p.rastrosRato)
+        if (comprimento(subtrair(o.pos, p.bill.pes)) <= 14.0f)
+            p.bill.lentoRato = std::max(p.bill.lentoRato, 0.15f);
 }
 
 // Sombra esmaga caixas no caminho: o conteúdo se perde (não sorteia item).
@@ -2220,6 +2298,8 @@ void entrarNaSala(EstadoPartida& p, const Conteudo& c, int indice, const PortaSa
     p.indiceSala = ((indice % total) + total) % total;
     p.sala = criarSalaViva(c.salas[static_cast<std::size_t>(p.indiceSala)]);
     p.inimigos.clear();
+    p.reiRatosNaSala = false;
+    p.rastrosRato.clear();
     p.golpes.clear();
     p.avisos.clear();
     p.textos.clear();
@@ -2552,6 +2632,7 @@ void atualizarPartida(EstadoPartida& p, const Conteudo& c, const EstadoEntrada& 
     if (p.terminou) return;
     // 7. IA dos inimigos (criam avisos e golpes).
     std::vector<Inimigo> nascidos;   // ratos que o chefe invocou: entram depois do laço
+    bool guinchoRato = false;
     const int hostis = hostisVivos(p);
     for (Inimigo& ini : p.inimigos) {   // o provocado pelo Richie mira nele (o companheiro é invulnerável)
         Vec2 alvo = provocado(p, ini.id) ? p.companheiro.pes : p.bill.pes;
@@ -2571,19 +2652,44 @@ void atualizarPartida(EstadoPartida& p, const Conteudo& c, const EstadoEntrada& 
         const std::size_t avisosAntes = p.avisos.size(), golpesAntes = p.golpes.size();
         ContextoIA ctx{p.sala, alvo, estaVivo(p.bill), p.rng, p.avisos, p.golpes, p.proximoGolpe, &nascidos, &p.proximoId, hostis};
         ctx.vivos = &p.inimigos;
+        ctx.guinchoRato = &guinchoRato;
         ctx.cacar = hostis <= LIMITE_HOSTIS_CACA;
+        const float evolucaoAntes = ini.evoluindoRato;
         atualizarInimigo(ini, ctx, dt);
+        if (evolucaoAntes > 0.0f && ini.evoluindoRato <= 0.0f)
+            texto(p, {ini.pes.x, ini.pes.y - 44.0f}, std::string("Os ratos evoluíram: ") + nomeFormaRato(ini.formaRato), TipoTexto::Critico);
         if (imitando) {   // o que o aliado soltou neste passo é do lado de Bill
             for (std::size_t a = avisosAntes; a < p.avisos.size(); ++a) p.avisos[a].golpe.equipe = Equipe::Jogador;
             for (std::size_t g = golpesAntes; g < p.golpes.size(); ++g) p.golpes[g].equipe = Equipe::Jogador;
         }
     }
+    for (Inimigo& n : nascidos) if (n.tipo == TipoInimigo::Rato && !n.filhoteRato) {
+        const int bioma = p.sala.modelo->bioma;
+        int forma = bioma == 7 ? intervalo(p.rng, 2, 6) : std::clamp(bioma, 1, 6);
+        if (forma == 6 && p.reiRatosNaSala) forma = 5;
+        if (forma == 6) p.reiRatosNaSala = true;
+        n.formaRato = n.formaRatoDestino = forma;
+        if (bioma >= 2 && bioma <= 6 && (p.ratosEvoluidos & (1u << bioma)) == 0) {
+            p.ratosEvoluidos |= 1u << bioma;
+            if (p.pontoDaSala.valido) p.pontoDaSala.ratosEvoluidos = p.ratosEvoluidos;
+            n.formaRato = bioma - 1;
+            n.evoluindoRato = 1.2f;
+            n.surgindo = 0.0f;
+        }
+        if (forma == 6) {
+            n.hp = n.hpMax = aplicarPorcentagem(n.hp, 200);
+            n.velocidadePct = 71;
+        }
+    }
     p.inimigos.insert(p.inimigos.end(), nascidos.begin(), nascidos.end());
+    if (guinchoRato) for (Inimigo& r : p.inimigos)
+        if (r.vivo && r.tipo == TipoInimigo::Rato) r.frenesiRato = std::max(r.frenesiRato, 3.0f);
     separarAtores(p);
     // Inimigos × itens: o rato rouba, o espectro queima, a sombra esmaga caixas.
     atualizarLadroes(p, dt);
     atualizarBrasas(p, dt);
     atualizarPocas(p, dt);
+    atualizarRastrosRato(p, dt);
     atualizarPocasDeSangue(p, dt);
     atualizarArmadilhas(p, dt);   // F14: pregos e piso cedendo (Bill e inimigos terrestres)
     // Nuvens pútridas: Bill dentro anda a 50% enquanto estiver lá (o dash continua: é a saída).

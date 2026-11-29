@@ -41,6 +41,7 @@ struct Golpe {
     bool especial = false;            // o giro do Especial de Bill (Ecos do Richie: Voz do locutor, Imitação)
     bool anunciado = false;           // veio de um Aviso no chão (28/11): acerta o Bill pela PEGADA (os pés), como o
                                       // aviso mostra, e não pelo corpo inteiro (a cabeça entrava no golpe fora do aviso)
+    int poderRato = 0;                 // 2 mergulho, 3 ninhada, 5 estouro; escolhe o aviso e o efeito em sprite
     float duracao = 0.1f;             // quanto tempo a área fica ativa
     std::vector<IdEntidade> atingidos;   // cada alvo é atingido no máximo 1× por golpe
 };

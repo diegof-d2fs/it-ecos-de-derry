@@ -125,3 +125,21 @@ TESTE(animacao_inimigo_comum_que_anda_vira_de_verdade_em_8_direcoes) {
         VERIFICAR(perfil >= 0.15f && costas >= 0.15f);
     }
 }
+
+TESTE(animacao_todas_as_formas_do_rato_tem_perfil_e_costas) {
+    const std::vector<EntradaManifesto> m = manifestoDoJogo();
+    for (int forma = 1; forma <= 6; ++forma) {
+        const std::string nome = atlasFormaRato(forma);
+        const EntradaManifesto* e = buscarManifesto(m, nome);
+        VERIFICAR(e && e->colunas == 5 && e->linhas == 5 && e->pivo == "pes");
+        const FolhaRgba f = lerFolha(nome);
+        VERIFICAR(f.ok);
+        if (f.ok) VERIFICAR(diferencaEntreLinhas(f, 2, 0) >= 0.15f && diferencaEntreLinhas(f, 4, 0) >= 0.15f);
+    }
+    const std::string filhote = atlasFormaRato(3, true);
+    const EntradaManifesto* e = buscarManifesto(m, filhote);
+    VERIFICAR(e && e->colunas == 5 && e->linhas == 5 && e->pivo == "pes");
+    const FolhaRgba f = lerFolha(filhote);
+    VERIFICAR(f.ok);
+    if (f.ok) VERIFICAR(diferencaEntreLinhas(f, 2, 0) >= 0.15f && diferencaEntreLinhas(f, 4, 0) >= 0.15f);
+}

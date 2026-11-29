@@ -105,6 +105,7 @@ PontoSalvamento capturarPonto(const EstadoPartida& p, int indiceSala) {
     s.plano = p.plano;
     s.etapa = p.etapa;
     s.escolhas = p.escolhas;
+    s.ratosEvoluidos = p.ratosEvoluidos;
     s.salaPrometida = p.salaPrometida;
     s.indiceSala = indiceSala;
     const Jogador& b = p.bill;
@@ -160,6 +161,7 @@ bool restaurarPonto(EstadoPartida& p, const Conteudo& c, const PontoSalvamento& 
     p.plano = s.plano;
     p.etapa = s.etapa;
     p.escolhas = s.escolhas;
+    p.ratosEvoluidos = s.ratosEvoluidos;
     p.salaPrometida = s.salaPrometida;
     Jogador& b = p.bill;
     b.attr = s.attr;
@@ -220,6 +222,7 @@ std::string escreverPonto(const PontoSalvamento& s, const Conteudo& c, const std
         for (std::size_t i = 0; i < s.escolhas.size(); ++i) o << (i ? "," : "") << s.escolhas[i];
         o << "\n";
     }
+    if (s.ratosEvoluidos != 0) o << "ratos_evoluidos=" << s.ratosEvoluidos << "\n";
     o << "prometida=" << opcaoTexto(c, s.salaPrometida) << "\n";
     o << "plano=";
     for (std::size_t e = 0; e < s.plano.etapas.size(); ++e) {
@@ -298,6 +301,8 @@ bool lerPonto(const std::string& texto, const Conteudo& c, PontoSalvamento& s, R
     s.etapa = et.empty() ? 0 : static_cast<int>(et[0]);
     s.escolhas.clear();
     for (long long n : numeros(v["escolhas"])) s.escolhas.push_back(static_cast<int>(n));   // opcional (saves antigos não têm)
+    const auto evoluidos = numeros(v["ratos_evoluidos"]);
+    s.ratosEvoluidos = evoluidos.empty() ? 0u : static_cast<std::uint32_t>(evoluidos[0]) & 0x7cu;
     const std::vector<long long> a = numeros(v["atributos"]);
     if (a.size() != 4) return falha("atributos inválidos");
     s.attr = {static_cast<int>(a[0]), static_cast<int>(a[1]), static_cast<int>(a[2]), static_cast<int>(a[3])};

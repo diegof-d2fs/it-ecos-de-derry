@@ -191,6 +191,17 @@ try {
     await celular(w, h); await espera(1500);
     const t = await p.js(`(() => { const r = document.querySelector('.tb-a').getBoundingClientRect(); return [r.width, r.height]; })()`);
     ok(t[0] >= 44 && t[0] <= 80, `${nome} (${w}×${h}): botão A com ${Math.round(t[0])} px (entre 44 e 80)`);
+    if (nome.startsWith('iphone')) {   // barra do Chrome do iPhone fora da tela cheia (teste do Diego, 28/11): 60 px a menos à vista
+      const caber = await p.js(`(() => { const H = innerHeight - 60;
+        Object.defineProperty(visualViewport, 'height', {get: () => H, configurable: true});
+        dispatchEvent(new Event('resize'));
+        const a = document.querySelector('.tb-a').getBoundingClientRect(), c = document.getElementById('tela').getBoundingClientRect();
+        const r = [Math.round(a.bottom), Math.round(c.height), H];
+        delete visualViewport.height; dispatchEvent(new Event('resize'));
+        return r; })()`);
+      ok(caber[0] <= caber[2] && caber[1] === caber[2],
+         `${nome}: com a barra do navegador, o A (base ${caber[0]}) e o jogo (${caber[1]}) cabem nos ${caber[2]} px à vista`);
+    }
     await p.foto(`toque_${nome}.png`);
   }
 

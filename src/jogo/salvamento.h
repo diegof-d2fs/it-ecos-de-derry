@@ -38,6 +38,7 @@ struct PontoSalvamento {
     PlanoBioma plano;
     int etapa = 0;
     std::vector<int> escolhas;   // a rota do mapa (chave OPCIONAL no bloco: save antigo sem ela = rota sem destaque)
+    std::uint32_t ratosEvoluidos = 0; // opcional: saves da v1.0.0 começam sem transformação vista
     OpcaoPorta salaPrometida;
     int indiceSala = 0;
     // Bill

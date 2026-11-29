@@ -298,9 +298,13 @@
 
   // A área do jogo dentro da tela (o canvas é 16:9 com faixas pretas no iPad e em telas 4:3): a fileira de cima
   // (Pausa, Mapa, Ficha, Itens) fica logo abaixo do HUD do canto, e não em cima dele.
+  // A altura VISÍVEL (iPhone, teste do Diego em 28/11): no Chrome e no Safari do iPhone, fora da tela cheia, 100vh é a
+  // altura com as barras escondidas; a barra do navegador cobria a faixa de baixo e o botão A ficava fora do alcance.
+  // O jogo e o controle passam a usar a altura que o visualViewport diz que está à vista.
   function medir() {
-    if (!raiz) return;
     const vv = window.visualViewport, w = vv ? vv.width : innerWidth, h = vv ? vv.height : innerHeight;
+    document.documentElement.style.setProperty('--altura-visivel', `${Math.round(h)}px`);
+    if (!raiz) return;
     const alturaJogo = Math.min(h, w * 9 / 16);
     raiz.style.setProperty('--jt', `${Math.round((h - alturaJogo) / 2)}px`);
     raiz.style.setProperty('--jh', `${Math.round(alturaJogo)}px`);

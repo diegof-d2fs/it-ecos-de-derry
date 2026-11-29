@@ -739,8 +739,8 @@ publicado no meio do caminho; a Etapa 0 só prepara a AWS para guardar versões 
 | 0 | Versão e rollback (seção 33) | ½ dia | Antes de tudo: toda publicação depende dela | feita em 28/11 (commit `4811e87`, tag `v1.0.0`, AWS migrada para `releases/v1.0.0`) |
 | 1 | Parte C: diagnóstico confirmado e prompts do boneco palhaço e dos suspeitos | ½ dia | Correção rápida, que o jogador já percebe | feita em 28/11 (4 folhas geradas e aprovadas pelo Diego) |
 | 2 | Parte B: pacote de prompts dos ratos e geração no Codex | 1 dia, mais a espera da aprovação | Pode rodar **em paralelo** com a Parte A enquanto o Diego aprova as imagens | feita em 28/11 (16 assets gerados, conferidos e aprovados pelo Diego) |
-| 3 | Parte A: controle na tela, menus por toque e tela cheia | 6 a 8 dias | Ver seção 10 | código feito em 28/11 (controle na tela, menus por toque nas duas levas, curva do dedo, modo app, tela acesa, avisos); falta o teste do Diego no celular (roteiro de 28/11) e os textos da seção 9 no README e na wiki (etapa 6) |
-| 4 | Partes B, C e F: código (8 direções, formas, poderes, evolução, piloto, dano pelo chão, sons agrupados) | 4 a 5 dias | Depois das imagens aprovadas | Parte F feita em 28/11; Parte C feita em 28/11 (commit `8a2fbd3`, com o teste-guarda de conteúdo); B pendente |
+| 3 | Parte A: controle na tela, menus por toque e tela cheia | 6 a 8 dias | Ver seção 10 | código feito em 28/11; Diego confirmou no iPhone real que o botão A ficou acessível depois do ajuste com visualViewport; demais telas de toque no aparelho ainda precisam de conferência; README/wiki na etapa 6 |
+| 4 | Partes B, C e F: código (8 direções, formas, poderes, evolução, piloto, dano pelo chão, sons agrupados) | 4 a 5 dias | Depois das imagens aprovadas | Partes F e C feitas; Parte B implementada localmente em 28/11 (formas, poderes, evolução, save, vitrine, piloto); falha inicial do piloto na `b3_c04` corrigida (filhote saía em vez de fugir para sempre), todas as salas reais voltaram a 10/10; suíte completa final e balanceamento ainda em validação |
 | 4b | Parte H: chefes 10% mais fortes e 10% mais ágeis (seção 36) | ½ dia | Antes do balanceamento | feita em 28/11 (commit da Parte H; Covil 10/10 no teste, 19/20 em 20 seeds) |
 | 5 | Balanceamento com o piloto e testes | 1 a 2 dias | | pendente |
 | 6 | Wiki, README, CHANGELOG, publicação da v1.1.0 na AWS, novo `.exe`, tag `v1.1.0` | ½ dia | | pendente |
@@ -1108,3 +1108,34 @@ deixa o piloto jogar; também confere que uma chave desconhecida não quebra a l
    ainda carrega nela.
 5. Partes que vão mexer em estado salvo nesta versão: a evolução dos ratos ("já evoluiu neste bioma") e o mapa (as salas
    vistas): as duas entram como chaves novas e opcionais. Save antigo sem elas = começa do zero naquele detalhe, sem erro.
+
+
+# Depois da v1.1.0: reforço temporário da AWS (pedido do Diego, 28/11)
+
+## 38. Script para aguentar 20 jogadores por N horas e voltar sozinho
+
+- **Pedido:** um script e um passo a passo (`docs/ESCALAR-AWS.md`) que qualquer IA execute com credenciais temporárias
+  ou perfil SSO: aumenta os recursos por N horas (parâmetro), volta sozinho ao estado atual, sem perder saves, versão
+  ou domínio, e sem o jogador perceber. Só depois da v1.1.0 publicada.
+- **Avaliação:** o jogo roda no aparelho (resolução e fluidez não dependem da AWS); o CloudFront já aguenta muito mais.
+  O que limita é o backend: API com 20 pedidos/s (pico 60), Lambda com 128 MB e **10 execuções simultâneas na conta**
+  (só aumenta com pedido de cota, que o Diego não quer por enquanto).
+- **Proposta:** `tools/escalar_aws.sh ligar --horas N | estado | desligar` (com ensaio), subindo o limite da API e a
+  memória da Lambda; a volta automática por um agendamento único do EventBridge Scheduler (etiqueta
+  `projeto=ecos-de-derry`). Não toca no bucket dos saves, no CloudFront, nas versões nem no domínio.
+- **Antes:** medir com 20 jogadores simulados para saber se o reforço é necessário.
+
+## 39. Cache de versões no navegador (pedido do Diego, 28/11)
+
+- **Risco encontrado:** a prévia era sobrescrita repetidamente com a mesma versão `1.1.0-dev`; o navegador podia
+  guardar `index.wasm`, `index.data` e scripts por 24 h e abrir código antigo mesmo após atualizar o HTML. A versão
+  publicada usa uma pasta imutável por versão, mas deve atualizar sozinha quando o jogador reabrir o site.
+- **Implementado localmente:** `tools/publicar_web.sh previa` gera uma chave exclusiva para os endereços dos arquivos
+  em cada envio. `window.ecosVersao` continua sendo a versão do jogo; `window.ecosCacheTag` determina o endereço de
+  `.wasm` e `.data`. O HTML e `config.json` publicados passam a usar `Cache-Control: no-store, max-age=0`; o script
+  espera a invalidação do CloudFront terminar antes de anunciar a prévia, publicação ou rollback como prontos.
+- **Validar antes da v1.1.0:** no mesmo navegador e perfil, abrir uma prévia, enviar outra, reabrir e conferir a nova
+  chave no HTML e nos pedidos de `.wasm`/`.data`; conferir cabeçalhos HTTP reais e que o site principal segue na v1.0.0.
+- **Alçapão:** após morrer e voltar ao Clube, a tela de dificuldade estava no desenho antigo. Menu inicial e alçapão
+  agora usam a mesma função de três cartas; a escolha por toque no alçapão segue com dois toques. Build nativo passou;
+  QA Web geral passou (menus, mapa, versão, integração e toque). Conferência visual do alçapão segue pendente.

@@ -163,7 +163,13 @@ struct EfeitoAtaque {
     int fase = 1;
     int padrao = -1;                  // padrão do chefe (o Pennywise IV: teia, patas, Luzes Mortas)
     bool fogo = false, nuvem = false, poca = false;
+    int poderRato = 0;
     float vida = 0.35f;
+};
+struct RastroRato {
+    Vec2 pos;
+    IdEntidade dono = ID_NULO;
+    float vida = 3.0f;
 };
 constexpr float DURACAO_EFEITO_ATAQUE = 0.35f;
 constexpr int VIDA_CAIXA = 3;
@@ -268,6 +274,7 @@ struct EstadoPartida {
     std::vector<Traco> tracos;
     std::vector<Estilhaco> estilhacos;
     std::vector<EfeitoAtaque> efeitosAtaque;
+    std::vector<RastroRato> rastrosRato;
     float recargaBrasaBill = 0.0f;   // as brasas ferem Bill no máximo 1× por segundo
     std::vector<Golpe> golpesNovos;   // nascidos durante a resolução (ricochete): entram no fim dela
     bool danoNaSala = false;          // Bill levou dano nesta sala (Eco "Escoteiro")
@@ -319,6 +326,8 @@ struct EstadoPartida {
     PlanoBioma plano;
     int etapa = 0;                   // índice em plano.etapas da sala atual
     std::vector<int> escolhas;       // a porta escolhida em cada etapa do bioma atual (o mapa mostra a rota, 28/11)
+    std::uint32_t ratosEvoluidos = 0; // bits 2..6: a transformação já apareceu nesta tentativa
+    bool reiRatosNaSala = false;      // limite de um Rei por sala, mesmo depois que ele morre
     int abaMapa = 1;                 // a aba do mapa aberta por último (abre na do bioma)
     OpcaoPorta salaPrometida;        // o que a porta prometeu (entregue ao concluir a sala)
     // Pendência (mundo congelado, tempo não conta)

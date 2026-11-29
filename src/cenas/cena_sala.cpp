@@ -14,6 +14,7 @@
 #include "cenas/tela_inventario.h"
 #include "cenas/tela_mapa.h"
 #include "cenas/ui.h"
+#include "cenas/ui_menus.h"
 #include "jogo/aparencia.h"
 #include "jogo/clube.h"
 #include "jogo/telemetria.h"
@@ -678,6 +679,15 @@ void desenharCabelo(Canvas& canvas, const Recursos& r, const Inimigo& i, float c
 }
 
 void desenharInimigo(Canvas& canvas, const Recursos& r, const Inimigo& i, float camX, float camY) {
+    if (i.tipo == TipoInimigo::Rato && i.fasePoderRato >= 1 && i.fasePoderRato <= 3) {
+        const Sprite bolhas = spriteDe(r, "fx_lodo_bolhas");
+        const float t = i.fasePoderRato == 2 ? 1.0f - std::clamp(i.timerPoderRato / 0.4f, 0.0f, 1.0f) : 0.0f;
+        const Vec2 pos = i.fasePoderRato == 3 ? i.alvoPoderRato :
+                         somar(i.origemPoderRato, escalar(subtrair(i.alvoPoderRato, i.origemPoderRato), t));
+        if (spriteValido(bolhas)) desenharFrame(canvas, bolhas, static_cast<int>(i.animTempo * 12.0f) % bolhas.colunas, 0,
+                                                pos.x - 16.0f - camX, pos.y - 8.0f - camY);
+        return;
+    }
     if (i.tipo == TipoInimigo::Cabelo) { desenharCabelo(canvas, r, i, camX, camY); return; }
     if (i.tipo == TipoInimigo::Espectro && i.teleporte > 0.0f) {
         // Teleporte (13.2): a fuligem se desfaz onde ele estava e se ADENSA onde vai aparecer — o
@@ -728,7 +738,8 @@ void desenharInimigo(Canvas& canvas, const Recursos& r, const Inimigo& i, float 
     const std::uint32_t forcaTinta = aliado ? 80 : (i.elite && branco == 0 ? 70 : branco);
     // 8 direções (Parte C, 28/11): o boneco palhaço e outros andavam de lado OLHANDO PARA A TELA. Com a folha <atlas>_8dir
     // (5 × 5, como a dos chefes), o inimigo vira para o rumo; a esquerda é o espelho da direita. Sem ela, a folha antiga.
-    const Sprite oito = spriteDe(r, std::string(p.atlas) + "_8dir");
+    const Sprite oito = spriteDe(r, i.tipo == TipoInimigo::Rato ? atlasFormaRato(i.formaRato, i.filhoteRato)
+                                                                 : std::string(p.atlas) + "_8dir");
     if (spriteValido(oito)) {
         const int oct = octanteDoRumo(i.rumo);
         int col = 0;
@@ -742,6 +753,19 @@ void desenharInimigo(Canvas& canvas, const Recursos& r, const Inimigo& i, float 
     } else {
         desenharFramePesTinta(canvas, spriteDe(r, p.atlas), coluna, static_cast<int>(i.direcao), x, y + flutuar, false, opacidade,
                               tinta, forcaTinta);
+    }
+    if (i.evoluindoRato > 0.0f) {
+        const Sprite fx = spriteDe(r, "fx_evolucao");
+        if (spriteValido(fx)) {
+            const int quadro = std::clamp(static_cast<int>((1.2f - i.evoluindoRato) / 1.2f * fx.colunas), 0, fx.colunas - 1);
+            desenharFrame(canvas, fx, quadro, 0, x - 24.0f, y - 32.0f);
+        }
+    }
+    if (i.fasePoderRato == 4) {
+        const Sprite guincho = spriteDe(r, "fx_guincho");
+        if (spriteValido(guincho)) desenharFrame(canvas, guincho,
+            std::clamp(static_cast<int>((0.6f - i.timerPoderRato) / 0.6f * guincho.colunas), 0, guincho.colunas - 1), 0,
+            x - 32.0f, y - 32.0f);
     }
     if (i.itemCarregado >= 0) {   // rato ladrão: o item na boca, balançando
         const float balanco = 1.5f * std::sin(i.animTempo * 14.0f);
@@ -1411,6 +1435,15 @@ void desenharPocas(Canvas& canvas, const EstadoPartida& p, float tempo, float ca
     }
 }
 
+void desenharRastrosRato(Canvas& canvas, const Recursos& r, const EstadoPartida& p, float camX, float camY) {
+    const Sprite sangue = spriteDe(r, "fx_sangue_poca");
+    if (!spriteValido(sangue)) return;
+    for (const RastroRato& o : p.rastrosRato) {
+        const int quadro = std::clamp(static_cast<int>((3.0f - o.vida) / 3.0f * sangue.colunas), 0, sangue.colunas - 1);
+        desenharFrame(canvas, sangue, quadro, 0, o.pos.x - 16.0f - camX, o.pos.y - 8.0f - camY);
+    }
+}
+
 // Óculos do Richie: inimigos FORA da luz aparecem como silhueta com contorno branco.
 // Desenhado DEPOIS da escuridão (senão ela os apagaria junto).
 // Parede rachada: rachaduras DISCRETAS na face (quem presta atenção vê; segredo, SDD §24.5).
@@ -1564,6 +1597,7 @@ void desenharTracos(Canvas& canvas, const EstadoPartida& p, float camX, float ca
 
 // Folha do ataque de verdade de cada inimigo (Diego, 17/11). Sem a folha nova, cai no impacto comum.
 const char* folhaDoAtaque(const EfeitoAtaque& e) {
+    if (e.poderRato == 5) return "fx_estouro_brasa";
     if (e.fogo) return "fx_fogo";
     if (e.nuvem) return "fx_nuvem";
     if (e.poca) return "fx_agua";
@@ -1606,6 +1640,11 @@ void desenharEfeitosDeAtaque(Canvas& canvas, const Recursos& r, const EstadoPart
         if (!spriteValido(s)) continue;
         const float t = 1.0f - e.vida / DURACAO_EFEITO_ATAQUE;
         const int quadro = std::min(s.colunas - 1, static_cast<int>(t * static_cast<float>(s.colunas)));
+        if (e.poderRato == 5) {
+            desenharFramePesEscala(canvas, s, quadro, 0, e.area.centro.x - camX, e.area.centro.y + 40.0f - camY,
+                                   1.25f, false, 255, 0xFFFFFF, 0);
+            continue;
+        }
         const float meio = static_cast<float>(s.frameW) / (2.0f * static_cast<float>(canvas.escala));
         auto em = [&](float x, float y) { desenharFrame(canvas, s, quadro, 0, x - meio - camX, y - meio - camY); };
         paraCadaPontoDaArea(e.area, 24.0f, em);
@@ -1616,6 +1655,20 @@ void desenharEfeitosDeAtaque(Canvas& canvas, const Recursos& r, const EstadoPart
 void desenharAvisos(Canvas& canvas, const Recursos& r, const EstadoPartida& p, float tempo, float camX, float camY) {
     for (const Aviso& a : p.avisos) {
         const float progresso = 1.0f - a.tempoRestante / a.tempoTotal;
+        if (a.golpe.poderRato != 0) {
+            const char* nome = a.golpe.poderRato == 3 ? "fx_ninhada" :
+                               a.golpe.poderRato == 5 ? "fx_brasa_aviso" : "fx_lodo_bolhas";
+            const Sprite fx = spriteDe(r, nome);
+            if (spriteValido(fx)) {
+                const int quadroRato = std::clamp(static_cast<int>(progresso * fx.colunas), 0, fx.colunas - 1);
+                if (a.golpe.poderRato == 5)
+                    desenharFramePesEscala(canvas, fx, quadroRato, 0, a.golpe.area.centro.x - camX,
+                                           a.golpe.area.centro.y + 20.0f - camY, 1.67f, false, 255, 0xFFFFFF, 0);
+                else desenharFrame(canvas, fx, quadroRato, 0, a.golpe.area.centro.x - fx.frameW / (2.0f * canvas.escala) - camX,
+                                   a.golpe.area.centro.y - fx.frameH / (2.0f * canvas.escala) - camY);
+            }
+            continue;
+        }
         // O chão racha onde o golpe vai cair (fx_piso), com um brilho avermelhado suave em cada ponto;
         // as rachaduras crescem até o golpe sair. Lê-se ONDE e QUANDO sem nenhuma forma geométrica.
         const Sprite piso = spriteDe(r, "fx_piso");
@@ -2019,17 +2072,15 @@ void desenharQuadro(const Jogo& jogo, Canvas& canvas, const Recursos& r, const E
     }
 }
 
-void desenharAlcapao(const Jogo& jogo, Canvas& canvas, const Recursos& r, const EstadoPartida& p, const TabelaDificuldade& tabela) {
+void desenharAlcapao(const Jogo& jogo, Canvas& canvas, const Recursos& r, const EstadoPartida& p) {
     retanguloAlpha(canvas, 0, 0, LARGURA_LOGICA, ALTURA_LOGICA, rgb(0, 0, 0), 150);
-    desenharTextoCentralizado(canvas, r.fonteGrande, LARGURA_LOGICA / 2.0f, 20, L"Descer pelo alçapão", COR_UI_DESTAQUE);
-    desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, 46,
-                              L"Escolha a dificuldade desta noite (muda probabilidades e o multiplicador de pontos).",
-                              COR_UI_APAGADO);
-    desenharOpcoesDificuldade(canvas, r, tabela, p.cursor, 66);
-    for (int d = 0; d < TOTAL_DIFICULDADES; ++d) registrarZona(jogo, {100, 66 + 68.0f * static_cast<float>(d), 440, 62}, d);
+    desenharTextoCentralizado(canvas, r.fonteGrande, LARGURA_LOGICA / 2.0f, 34, L"Descer pelo alçapão", COR_UI_DESTAQUE);
+    retanguloAlpha(canvas, LARGURA_LOGICA / 2.0f - 120.0f, 70, 240, 1, rgb(214, 172, 92), 170);
+    desenharCartasDificuldade(canvas, r, r.fonteMedia, p.cursor, jogo.tempoTotal);
+    for (int d = 0; d < TOTAL_DIFICULDADES; ++d) registrarZona(jogo, areaToqueCartaDificuldade(d), d);
     desenharTextoCentralizado(canvas, r.fontePequena, LARGURA_LOGICA / 2.0f, 286,
-                              ajudaOuToque(jogo, "↑↓ escolher · {CONFIRMAR} descer · {VOLTAR} ficar no Clube",
-                                           L"Toque na dificuldade e toque de novo para descer"), rgb(170, 166, 156));
+                              ajudaOuToque(jogo, "← → escolher · {CONFIRMAR} descer · {VOLTAR} ficar no Clube",
+                                           L"Toque na carta e toque de novo para descer"), rgb(170, 166, 156));
     if (mostrarToque(jogo)) botaoVoltarDeToque(jogo, canvas);
 }
 
@@ -2528,6 +2579,7 @@ void desenharSala(const Jogo& jogo, Canvas& canvas) {
     desenharTerreno(canvas, s.cache, p.sala, r, camX, camY);
     desenharArmadilhas(canvas, r, p, jogo.tempoTotal, camX, camY);
     desenharPocas(canvas, p, jogo.tempoTotal, camX, camY);
+    desenharRastrosRato(canvas, r, p, camX, camY);
     desenharBrasas(canvas, p, jogo.tempoTotal, camX, camY);
     desenharGolpes(canvas, r, p, jogo.tempoTotal, camX, camY);
     desenharTracos(canvas, p, camX, camY);
@@ -2598,7 +2650,7 @@ void desenharSala(const Jogo& jogo, Canvas& canvas) {
     desenharLoja(jogo, canvas, r, p);
     if (p.pendencia == Pendencia::Mural) desenharTelaMural(jogo, canvas, r, p, jogo.perfil, jogo.tempoTotal);
     if (p.pendencia == Pendencia::Quadro) desenharQuadro(jogo, canvas, r, p, s.recordes);
-    if (p.pendencia == Pendencia::Alcapao) desenharAlcapao(jogo, canvas, r, p, jogo.conteudo->dificuldades);
+    if (p.pendencia == Pendencia::Alcapao) desenharAlcapao(jogo, canvas, r, p);
     if (p.terminou) {
         desenharResultado(canvas, r, s, jogo.fluxoClube, mostrarToque(jogo));
         if (mostrarToque(jogo)) {   // toque: os dois botões nos cantos de cima (fora do título); o filtro troca deslizando

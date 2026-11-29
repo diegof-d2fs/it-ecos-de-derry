@@ -110,9 +110,16 @@ const ItemElenco ELENCO[] = {
     {"ben_idle", 0, 2, 2.0f, L"Ben"},         {"eddie_idle", 0, 2, 2.0f, L"Eddie"},
     {"beverly_idle", 0, 2, 2.0f, L"Beverly"}, {"mike_idle", 0, 2, 2.0f, L"Mike"},
     {"elias_idle", 0, 2, 2.0f, L"Elias"},     {"balao", 0, 3, 6.0f, L"Balão"},
-    {"rato", 2, 3, 8.0f, L"Rato"},            {"sombra", 0, 3, 5.0f, L"Sombra"},
+    {"sombra", 0, 3, 5.0f, L"Sombra"},
     {"pennywise_1_actions", 0, 4, 4.0f, L"Pennywise I"},
     {"pennywise_4_actions", 0, 4, 4.0f, L"Pennywise IV"},
+    {"rato_8dir", 0, 3, 8.0f, L"Sombrio"},
+    {"rato_lodo_8dir", 0, 3, 8.0f, L"Lodo"},
+    {"rato_neibolt_8dir", 0, 3, 8.0f, L"Neibolt"},
+    {"rato_ralo_8dir", 0, 3, 8.0f, L"Ralo"},
+    {"rato_brasa_8dir", 0, 3, 8.0f, L"Brasa"},
+    {"rato_rei_8dir", 0, 3, 8.0f, L"Rei dos ratos"},
+    {"rato_filhote_8dir", 0, 3, 8.0f, L"Filhote"},
 };
 
 }  // namespace
@@ -157,16 +164,20 @@ void desenharVitrine(const Jogo& jogo, Canvas& canvas) {
     // Elenco já aprovado, animado no próprio motor (checagem visual dos atlas).
     const float t = jogo.tempoTotal;
     float x = 3.0f * TILE;
+    int indiceElenco = 0;
     for (const ItemElenco& item : ELENCO) {
+        if (indiceElenco == 9) x = 2.0f * TILE;   // as sete formas ficam juntas na fileira de baixo
         const Sprite s = spriteDe(r, item.atlas);
         if (!spriteValido(s)) continue;
         const float larguraLogica = static_cast<float>(s.frameW) / canvas.escala;
         const Animacao anim{item.linha, 0, item.quadros, item.fps, true};
-        const float xPe = x + larguraLogica / 2 - camX, yPe = 5.0f * TILE - camY;
+        const float xPe = x + larguraLogica / 2 - camX;
+        const float yPe = (indiceElenco < 9 ? 5.0f : 9.0f) * TILE - camY;
         elipseAlpha(canvas, xPe, yPe - 2, larguraLogica / 3, 4, rgb(0, 0, 0), 110);
         desenharFramePes(canvas, s, colunaAnimacao(anim, t), item.linha, xPe, yPe);
         desenharTextoCentralizado(canvas, r.fontePequena, xPe, yPe + 2, item.rotulo, rgb(214, 206, 188));
-        x += larguraLogica + 26;
+        x += indiceElenco < 9 ? larguraLogica + 26 : 80.0f;
+        ++indiceElenco;
     }
 
     // Bill: linha = direção, colunas = ciclo de passos (repouso quando parado).

@@ -13,6 +13,36 @@ int tela(const Canvas& c, float v) { return paraTela(c, v); }
 
 }  // namespace
 
+Retangulo areaToqueCartaDificuldade(int indice) {
+    constexpr float largura = 150.0f, espaco = 22.0f;
+    const float x0 = LARGURA_LOGICA / 2.0f - (3.0f * largura + 2.0f * espaco) / 2.0f;
+    return {x0 + static_cast<float>(indice) * (largura + espaco), 94.0f, largura, 174.0f};
+}
+
+void desenharCartasDificuldade(Canvas& canvas, const Recursos& r, const Fonte& fonte, int cursor, float tempo) {
+    constexpr float largura = 150.0f, altura = 168.0f;
+    const Sprite balao = spriteDe(r, "balao");
+    for (int d = 0; d < TOTAL_DIFICULDADES; ++d) {
+        const bool sel = cursor == d;
+        const Retangulo area = areaToqueCartaDificuldade(d);
+        const float x = area.x, y = sel ? 94.0f : 100.0f;
+        if (sel) brilhoDeSelecao(canvas, x + largura / 2.0f, y + altura / 2.0f, largura * 0.7f, altura * 0.6f, tempo);
+        painelOrnado(canvas, r, x, y, largura, altura);
+        for (int b = 0; b <= d; ++b) {
+            const float bx = x + largura / 2.0f + (static_cast<float>(b) - static_cast<float>(d) / 2.0f) * 30.0f - 15.0f;
+            const float by = y + 34.0f + 4.0f * std::sin(tempo * 2.0f + static_cast<float>(b));
+            const float bob = 1.5f * std::sin((tempo + static_cast<float>(b)) * 3.0f);
+            if (spriteValido(balao)) desenharFrameEm(canvas, balao, 0, 0, bx, by + bob, 30.0f, 30.0f);
+            else elipseAlpha(canvas, bx + 15.0f, by + 15.0f + bob, 10.0f, 11.5f, rgb(196, 28, 40), 230);
+        }
+        placaDeLinha(canvas, r, x + 14.0f, y + altura - 56.0f, largura - 28.0f, 28.0f, sel);
+        desenharTextoCentralizado(canvas, fonte, x + largura / 2.0f, y + altura - 50.0f,
+                                  paraWide(nomeDificuldade(static_cast<Dificuldade>(d))),
+                                  sel ? COR_UI_DESTAQUE : rgb(214, 206, 192));
+        if (!sel) retanguloAlpha(canvas, x, y, largura, altura, rgb(4, 5, 10), 90);
+    }
+}
+
 void desenharFrameEm(Canvas& canvas, const Sprite& s, int coluna, int linha, float x, float y, float w, float h,
                      std::uint8_t opacidade) {
     if (!spriteValido(s) || w <= 0.0f || h <= 0.0f) return;

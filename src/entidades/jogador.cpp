@@ -196,6 +196,7 @@ void atualizarJogador(Jogador& j, const SalaViva& sala, const EstadoEntrada& ent
     if (j.recargaDash <= 0.0f) j.dashExtrasDisponiveis = j.dashExtras;   // recarga cheia: cargas de volta
     if (j.preso > 0.0f) j.preso -= dt;
     if (j.lento > 0.0f) j.lento -= dt;
+    if (j.lentoRato > 0.0f) j.lentoRato -= dt;
 
     // Começa um dash: na direção do eixo ou, parado, para onde Bill olha. Cancela o ataque.
     // Dash: com a recarga pronta ou, durante ela, gastando uma carga extra (Asas).
@@ -228,6 +229,7 @@ void atualizarJogador(Jogador& j, const SalaViva& sala, const EstadoEntrada& ent
         if (j.acao == AcaoJogador::Clarao) fator = 0.0f;
         if (j.preso > 0.0f) fator = 0.0f;   // a faixa segura as pernas (golpes e clarão continuam)
         if (j.lento > 0.0f) fator *= FATOR_AGARRADO;   // o agarrão do Afogado
+        if (j.lentoRato > 0.0f) fator *= 0.65f;
         if (j.naPoca) fator *= FATOR_POCA;             // poça do Afogado: como água rasa
         alvo = escalar(entrada.eixo, j.stats.velocidade * fator);   // inclui o Tônico
         if (fator <= 0.0f) {

@@ -501,23 +501,9 @@ void desenharDificuldade(const Jogo& jogo, Canvas& canvas) {
     const std::wstring titulo = jogo.menu.assistir ? L"Assistir o computador jogar" : L"Escolha a dificuldade";
     desenharTextoCentralizado(canvas, f.titulo, LARGURA_LOGICA / 2.0f, 34, titulo, rgb(240, 226, 200));
     filete(canvas, LARGURA_LOGICA / 2.0f - 120, 70, 240);
-    constexpr float W = 150, H = 168, ESPACO = 22;
-    const float x0 = LARGURA_LOGICA / 2.0f - (3 * W + 2 * ESPACO) / 2.0f;
-    for (int d = 0; d < TOTAL_DIFICULDADES; ++d) {
-        const bool sel = jogo.menu.cursor == d;
-        const float x = x0 + static_cast<float>(d) * (W + ESPACO), y = sel ? 94.0f : 100.0f;
-        if (sel) brilhoDeSelecao(canvas, x + W / 2, y + H / 2, W * 0.7f, H * 0.6f, jogo.tempoTotal);
-        painelOrnado(canvas, r, x, y, W, H);
-        for (int b = 0; b <= d; ++b) {   // 1, 2 ou 3 balões
-            const float bx = x + W / 2 + (static_cast<float>(b) - static_cast<float>(d) / 2.0f) * 30.0f - 15;
-            balaoMarcador(canvas, r, bx, y + 34 + 4.0f * std::sin(jogo.tempoTotal * 2.0f + static_cast<float>(b)), jogo.tempoTotal + b, 30);
-        }
-        placaDeLinha(canvas, r, x + 14, y + H - 56, W - 28, 28, sel);
-        desenharTextoCentralizado(canvas, f.item, x + W / 2, y + H - 50, paraWide(nomeDificuldade(static_cast<Dificuldade>(d))),
-                                  sel ? COR_UI_DESTAQUE : rgb(214, 206, 192));
-        if (!sel) retanguloAlpha(canvas, x, y, W, H, rgb(4, 5, 10), 90);
-        registrarZona(jogo, {x, 94, W, H + 6}, d);   // toque: tocar na carta começa
-    }
+    desenharCartasDificuldade(canvas, r, f.item, jogo.menu.cursor, jogo.tempoTotal);
+    for (int d = 0; d < TOTAL_DIFICULDADES; ++d)
+        registrarZona(jogo, areaToqueCartaDificuldade(d), d);   // toque: tocar na carta começa
     if (jogo.menu.assistir) {
         wchar_t t[64];
         std::swprintf(t, 64, mostrarToque(jogo) ? L"Velocidade ×%d" : L"Velocidade ×%d   (↑ ↓)", jogo.menu.velocidade);

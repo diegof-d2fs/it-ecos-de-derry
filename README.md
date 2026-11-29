@@ -58,6 +58,10 @@ Trabalho T3 de **Algoritmos e Programação II (UNIVALI)**, por **Diego Silva**.
   é gravado a cada chefão derrotado e no fim da tentativa (morte ou vitória): sair antes mantém o do último chefão.
 - **História contada em cenas ilustradas** (abertura, um capítulo por bioma e o epílogo).
 - **Teclado e controle** (Xbox, 8BitDo, Switch Pro): todo texto de botão se adapta ao dispositivo em uso.
+- **Celular e tablet**: menus por toque direto e controle na tela durante a partida, com analógico e botões. O mapa
+  mostra Derry, o caminho do lugar e as partes já exploradas da sala.
+- **Ratos que mudam com Derry**: a primeira aparição em cada lugar mostra a evolução; lodo, ninhada, sangue, brasa e
+  o Rei dos ratos exigem respostas diferentes.
 
 ## Destaques técnicos
 
@@ -72,7 +76,7 @@ Trabalho T3 de **Algoritmos e Programação II (UNIVALI)**, por **Diego Silva**.
   dados, caminhos por BFS.
 - **Piloto automático**: o computador joga o jogo inteiro, do prólogo ao Covil, usando só os mesmos comandos de quem
   joga (não lê nada que o jogador não veja).
-- **306 testes automáticos** das regras, sem abrir janela, incluindo o piloto limpando todas as salas reais.
+- **Suíte automatizada** das regras, sem abrir janela, incluindo o piloto limpando todas as salas reais.
 - Cerca de 21 mil linhas de código do jogo e 8 mil de testes.
 
 ## Como compilar e rodar
@@ -114,13 +118,20 @@ basta copiar a pasta `build` sem as subpastas `CMakeFiles`.
 | Interagir | E | RB |
 | Usar kit | Q | LB |
 | Inventário | I ou Tab | Back |
-| Ficha de atributos | C | LT + ↑ |
+| Mapa de Derry, caminho e sala | M | LT |
+| Ficha de atributos (com pontos disponíveis) | C | LT + ↑ |
 | Pausa | Esc ou P | Start |
 | O computador joga (liga e desliga) | F10 | |
 | Tela cheia | F11 | |
 
 Em controles Nintendo (Switch Pro, 8BitDo no modo Switch), as letras seguem a posição dos botões, e o jogo mostra
 as letras certas na tela.
+
+No celular e no tablet, vire a tela para jogar. Os menus recebem toque direto; durante a partida, o controle virtual
+mostra analógico, A/B/X/Y, LB/RB, Pausa, Mapa e Itens. O botão × esconde os botões e mantém o analógico; 🎮 os mostra
+de novo. Com controle físico conectado, o virtual some. No iPhone, o jogo cabe na área visível do Chrome ou Safari;
+para abrir sem as barras do navegador, adicione-o à Tela de Início. No Android, o jogo tenta entrar em tela cheia ao
+primeiro toque e continua funcionando se o navegador não permitir.
 
 ## Opções de linha de comando
 
@@ -217,17 +228,19 @@ O jogo roda inteiro no navegador; a nuvem só entrega os arquivos e guarda os da
 - **Infraestrutura como código.** Tudo o que é backend está em `web/infra.yaml` (CloudFormation). Os scripts
   `tools/configurar_nuvem.sh` (backend) e `tools/publicar_web.sh` (site, com invalidação do cache) refazem o
   ambiente do zero.
+- **Atualização sem limpar o navegador.** Cada versão publicada fica em pasta própria, e o HTML é servido sem cache.
+  O publicador espera a invalidação do CloudFront; a prévia usa endereços novos para scripts e WebAssembly em cada envio.
 - **S3 em vez de banco de dados.** Com um memory card por conta e um ranking pequeno, gravações condicionais no S3
   bastam e não têm custo fixo. Se o ranking crescer muito, o próximo passo natural é o DynamoDB.
 
 ### Limites conhecidos
 
-- A capacidade foi dimensionada para 15 a 20 pessoas jogando ao mesmo tempo; os alarmes avisam quando for hora de
-  pedir mais cota de Lambda e subir o limite da API.
+- O jogo roda no aparelho; a resolução e a fluidez não dependem da Lambda. A API permite 20 pedidos/s e a cota
+  atual da conta é 10 Lambdas simultâneas. A capacidade para 20 jogadores precisa ser medida com carga simulada.
 - O Cognito envia até 50 e-mails por dia com o remetente padrão; acima disso, é preciso tirar o SES do sandbox.
 - O ranking confia nos recordes enviados pelo jogo; ele pede conta e limita a pontuação, mas não é à prova de quem
   altera o cliente.
-- No celular e no tablet o jogo precisa de um controle (não há controles de toque) e da tela deitada.
+- O modo app do iPhone precisa de teste real do fluxo completo de login após cada atualização do navegador.
 
 ## Arte, som e pipeline de assets
 

@@ -34,6 +34,8 @@ bool armadilhaConhecida(const EstadoPartida& p, int c, int l) {
     for (const NuvemPutrida& n : p.nuvens) {   // nuvem pútrida (visível): contorna
         if (comprimento(subtrair(centroCelula({c, l}), n.centro)) <= n.raio) return true;
     }
+    for (const RastroRato& o : p.rastrosRato)  // sangue visível: prefere o piso seco
+        if (comprimento(subtrair(centroCelula({c, l}), o.pos)) <= 18.0f) return true;
     const TipoTile t = tileEm(p.sala, c, l).tipo;
     if (t == TipoTile::Espinhos || t == TipoTile::PocaSangue || t == TipoTile::Fogo || t == TipoTile::Labareda) return true;   // a grelha se vê
     return t == TipoTile::PisoCedendo && (revelaArmadilhas(p) || p.bill.oculos > 0.0f);
@@ -140,7 +142,8 @@ bool planejar(const EstadoPartida& p, MemoriaPiloto& m, Celula destino) {
 // ---------- percepção ----------
 // Visível na luz, ou revelado pelos Óculos do Richie (o jogador também os vê: é justo).
 bool inimigoPercebido(const EstadoPartida& p, const Inimigo& i) {
-    return i.vivo && i.surgindo <= 0.0f && (estaVisivel(p.visao, i.pes) || p.bill.oculos > 0.0f);
+    return i.vivo && i.surgindo <= 0.0f && !(i.tipo == TipoInimigo::Rato && i.submerso > 0.0f) &&
+           (estaVisivel(p.visao, i.pes) || p.bill.oculos > 0.0f);
 }
 
 Vec2 centroDoAlvo(const Inimigo& i) { return {i.pes.x, i.pes.y - parametrosDe(i.tipo).alturaCorpo / 2}; }
@@ -323,6 +326,7 @@ bool combater(const EstadoPartida& p, MemoriaPiloto& m, EstadoEntrada& e, float 
         // Prioridade: quem está se recuperando (janela de punição) fica "mais perto".
         if (i.estado == EstadoIA::Recuperando) d *= 0.6f;
         if (i.itemCarregado >= 0) d *= 0.5f;   // ladrão com item: persegue antes que fuja
+        if (i.tipo == TipoInimigo::Rato && i.formaRato == 6 && !i.filhoteRato) d *= 0.35f;
         if (i.id == m.alvo) { atual = &i; distAtual = d; }
         if (d < melhor) { melhor = d; alvo = &i; }
     }
@@ -340,7 +344,7 @@ bool combater(const EstadoPartida& p, MemoriaPiloto& m, EstadoEntrada& e, float 
     m.ultimaPosicaoAlvo = alvo->pes;
     m.tempoSemVerAlvo = 0.0f;
     m.objetivo = ObjetivoPiloto::Combater;
-    m.descricao = std::string("Combater: ") + nomeDoChefe(*alvo);   // o chefe muda de nome na fase 2 (os outros: o nome do tipo)
+    m.descricao = std::string("Combater: ") + (alvo->tipo == TipoInimigo::Rato ? nomeFormaRato(alvo->formaRato) : nomeDoChefe(*alvo));
     const Vec2 paraAlvo = subtrair(centroDoAlvo(*alvo), corpo);
     // Distância até o ponto mais perto da CAIXA de dano do alvo (+ meia caixa de um inimigo comum):
     // igual ao centro para os pequenos, mas o chefe largo era "longe" com Bill encostado nele, e
@@ -365,6 +369,12 @@ bool combater(const EstadoPartida& p, MemoriaPiloto& m, EstadoEntrada& e, float 
     // Clarão na Sombra (a mais perigosa) quando sobra carga e ela não está atordoada.
     if (alvo->tipo == TipoInimigo::Sombra && b.cargasLanterna >= 2 && dist < 110.0f && alvo->atordoado <= 0.0f &&
         alvo->estado != EstadoIA::Recuperando && b.acao == AcaoJogador::Livre) {
+        e.eixo = dir;
+        e.pressionou[static_cast<int>(Comando::Clarao)] = true;
+        return true;
+    }
+    if (alvo->tipo == TipoInimigo::Rato && alvo->formaRato == 6 && alvo->fasePoderRato == 4 &&
+        b.cargasLanterna > 0 && dist < 110.0f && b.acao == AcaoJogador::Livre) {
         e.eixo = dir;
         e.pressionou[static_cast<int>(Comando::Clarao)] = true;
         return true;
@@ -399,6 +409,16 @@ bool combater(const EstadoPartida& p, MemoriaPiloto& m, EstadoEntrada& e, float 
     } else {
         if (m.destino.col != destino.col || m.destino.lin != destino.lin || m.quadro % 18 == 0) planejar(p, m, destino);
         e.eixo = seguir(p, m, alvo->pes);
+    }
+    // Esperar na beira (28/11, seed 18 no Difícil, b6_c02): fora de perigo, não ENTRA num aviso aceso que vê. O piloto
+    // cruzava a faixa dos dois jatos alternados para alcançar o ladrão encostado na parede, levava o jato, era empurrado
+    // e voltava no mesmo ritmo dos jatos, para sempre. Uma pessoa espera o aviso apagar e passa; os avisos duram pouco.
+    if (comprimento(e.eixo) > 0.0f && perigoEm(p, b.pes, 4.0f, true, m.atrasoReacao, m.distracaoPct) < 0.0f) {
+        const Vec2 adiante = moverComColisao(p.sala, b.pes, CAIXA_BILL, escalar(normalizar(e.eixo), velocidadeMovimento(b.attr.agilidade) * 0.25f), false);
+        if (perigoEm(p, adiante, 4.0f, true, m.atrasoReacao, m.distracaoPct) >= 0.0f) {
+            e.eixo = {};
+            m.descricao = "Esperar o aviso passar";
+        }
     }
     return true;
 }

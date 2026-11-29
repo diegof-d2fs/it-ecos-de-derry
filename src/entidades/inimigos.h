@@ -55,6 +55,16 @@ struct Inimigo {
     float recalcularCaminho = 0.0f;
     Vec2 empurrao;                // recuo (knockback) em px/s, decai rápido
     bool jaFugiu = false;         // rato: foge 1× quando fica com pouca vida
+    int formaRato = 1;            // 1 sombrio; 2 lodo; 3 Neibolt; 4 ralo; 5 brasa; 6 Rei
+    int formaRatoDestino = 1;     // primeira aparição no bioma: troca ao fim da evolução
+    float evoluindoRato = 0.0f;   // invulnerável e parado enquanto as Luzes Mortas o transformam
+    bool filhoteRato = false;     // ninhada/guincho: pouco XP e nunca rouba
+    int mordidasFilhote = 0;
+    int fasePoderRato = 0;        // lodo: 1 afunda, 2 viaja, 3 ferve; Rei: 4 anuncia o guincho
+    float timerPoderRato = 0.0f;
+    float recargaPoderRato = 0.0f;
+    float frenesiRato = 0.0f;
+    Vec2 alvoPoderRato, origemPoderRato;
     // Inimigos × itens (SDD §24.5). O tipo do item fica como int (as entidades não conhecem a
     // tabela de itens, que mora em jogo/); −1 = não carrega nada.
     int itemCarregado = -1;
@@ -163,6 +173,7 @@ struct ContextoIA {
     IdEntidade* proximoId = nullptr;
     int hostis = 0;               // quantos hostis vivos (o chefe não invoca além do limite)
     const std::vector<Inimigo>* vivos = nullptr;   // só leitura: onde os outros estão (ralos ocupados)
+    bool* guinchoRato = nullptr;    // a partida aplica o frenesi depois do laço da IA
     // Os últimos da sala CAÇAM Bill (Etapa 8.5): quem vaga anda até ele devagar, sem atacar antes de
     // vê-lo. Sem isso, o último balão podia vagar 60 s no escuro do outro lado da sala.
     bool cacar = false;
@@ -173,6 +184,8 @@ constexpr float INTERVALO_CACA = 2.0f;   // s até reavaliar para onde caçar
 
 const ParametrosInimigo& parametrosDe(TipoInimigo tipo);
 Inimigo criarInimigo(TipoInimigo tipo, IdEntidade id, Vec2 pes);
+const char* nomeFormaRato(int forma);
+const char* atlasFormaRato(int forma, bool filhote = false);
 // Um passo de IA: percepção, estado comum e o comportamento próprio do tipo.
 void atualizarInimigo(Inimigo& ini, ContextoIA& ctx, float dt);
 // Caixa que recebe dano (corpo, acima dos pés).

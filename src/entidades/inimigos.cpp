@@ -219,6 +219,7 @@ void andar(Inimigo& ini, ContextoIA& ctx, Vec2 direcao, float velocidade, float 
     const ParametrosInimigo& p = parametrosDe(ini.tipo);
     const Celula c = celulaDe(ini.pes);
     const float fator = (p.voa ? 1.0f : fatorVelocidade(tileEm(ctx.sala, c.col, c.lin).tipo)) * (ini.lento > 0.0f ? 0.5f : 1.0f) *
+                        (ini.tipo == TipoInimigo::Rato && ini.frenesiRato > 0.0f ? 1.3f : 1.0f) *
                         (ini.velocidadePct == 100 ? 1.0f : static_cast<float>(ini.velocidadePct) / 100.0f);   // 100% exato: o Normal não muda
     // Em cima da esteira, o terrestre faz força contra ela (13.2): sem isso, uma Sombra na ponta da
     // esteira ficava empurrada contra a quina da cuba para sempre.
@@ -334,6 +335,54 @@ void decidirBalao(Inimigo& ini, ContextoIA& ctx, float dt, float distancia) {
 // Rato: rápido e em zigue-zague; morde e recua; com pouca vida foge por 2 s (uma vez).
 void decidirRato(Inimigo& ini, ContextoIA& ctx, float dt, float distancia) {
     const ParametrosInimigo& p = parametrosDe(ini.tipo);
+    if (ini.fasePoderRato != 0) {
+        ini.timerPoderRato -= dt;
+        if (ini.fasePoderRato == 1 && ini.timerPoderRato <= 0.0f) {
+            ini.fasePoderRato = 2;
+            ini.timerPoderRato = 0.4f;
+        } else if (ini.fasePoderRato == 2 && ini.timerPoderRato <= 0.0f) {
+            ini.pes = moverComColisao(ctx.sala, ini.alvoPoderRato, CAIXA_INIMIGO, {}, false);
+            ini.fasePoderRato = 3;
+            ini.timerPoderRato = 0.5f;
+            Aviso a;
+            a.tempoTotal = a.tempoRestante = 0.5f;
+            a.golpe = golpeBase(ini, ctx, areaCirculo(ini.pes, 24.0f), p.dano);
+            a.golpe.rolaAcerto = false;
+            a.golpe.poderRato = 2;
+            ctx.avisos.push_back(a);
+        } else if (ini.fasePoderRato == 3 && ini.timerPoderRato <= 0.0f) {
+            ini.submerso = 0.0f;
+            ini.fasePoderRato = 0;
+            ini.estado = EstadoIA::Recuperando;
+            ini.timer = 0.35f;
+        } else if (ini.fasePoderRato == 4 && ini.timerPoderRato <= 0.0f) {
+            int vivos = 0;
+            if (ctx.vivos) for (const Inimigo& r : *ctx.vivos) vivos += r.vivo && r.filhoteRato;
+            if (ctx.nascer) for (const Inimigo& r : *ctx.nascer) vivos += r.vivo && r.filhoteRato;
+            for (int n = 0; n < 2 && vivos < 6 && ctx.nascer && ctx.proximoId &&
+                            ctx.hostis + static_cast<int>(ctx.nascer->size()) < 12; ++n, ++vivos) {
+                // Sai dos pés da mãe e anda o deslocamento respeitando as paredes: encostada na parede, a mãe punha o
+                // filhote DENTRO dela, fora do alcance do Bill (piloto travado na b3_c01, seed 15434, 28/11).
+                const Vec2 lugar = moverComColisao(ctx.sala, ini.pes, CAIXA_INIMIGO, {n ? 14.0f : -14.0f, 0.0f}, false);
+                Inimigo f = criarInimigo(TipoInimigo::Rato, (*ctx.proximoId)++, lugar);
+                f.formaRato = 6;
+                f.filhoteRato = true;
+                f.hp = f.hpMax = std::max(1, p.hp * 3 / 10);
+                f.velocidadePct = 120;
+                f.surgindo = 0.4f;
+                ctx.nascer->push_back(f);
+            }
+            if (ctx.guinchoRato) *ctx.guinchoRato = true;
+            ini.fasePoderRato = 0;
+            ini.estado = EstadoIA::Recuperando;
+            ini.timer = 0.35f;
+        }
+        return;
+    }
+    if (ini.filhoteRato && ini.mordidasFilhote > 0 && ini.estado == EstadoIA::Perseguindo) {
+        ini.estado = EstadoIA::Fugindo;
+        ini.timer = 2.0f;   // uma mordida; depois foge para o ralo e sai da sala
+    }
     if (!ini.jaFugiu && ini.hp < p.hp * 3 / 10 && ini.estado != EstadoIA::Fugindo) {   // 30% da vida da TABELA (como sempre foi)
         ini.jaFugiu = true;
         ini.estado = EstadoIA::Fugindo;
@@ -341,6 +390,23 @@ void decidirRato(Inimigo& ini, ContextoIA& ctx, float dt, float distancia) {
     }
     switch (ini.estado) {
         case EstadoIA::Perseguindo:
+            if (ini.formaRato == 2 && !ini.filhoteRato && distancia >= 80.0f && distancia <= 160.0f && ini.recargaPoderRato <= 0.0f) {
+                ini.fasePoderRato = 1;
+                ini.timerPoderRato = 0.4f;
+                ini.recargaPoderRato = 6.0f;
+                ini.origemPoderRato = ini.pes;
+                ini.alvoPoderRato = ctx.alvo;
+                ini.submerso = 1.0f;
+                ini.estado = EstadoIA::Atacando;
+                return;
+            }
+            if (ini.formaRato == 6 && !ini.filhoteRato && ini.recargaPoderRato <= 0.0f && distancia < 200.0f) {
+                ini.fasePoderRato = 4;
+                ini.timerPoderRato = 0.6f;
+                ini.recargaPoderRato = 8.0f;
+                ini.estado = EstadoIA::Preparando;
+                return;
+            }
             if (distancia < 28.0f && ini.recarga <= 0.0f) {
                 ini.estado = EstadoIA::Atacando;
                 ini.timer = 0.18f;   // dano baixo (< 8): bote curto, sem aviso no chão (PRD §8.3)
@@ -362,6 +428,7 @@ void decidirRato(Inimigo& ini, ContextoIA& ctx, float dt, float distancia) {
                 g.duracao = 0.08f;
                 g.recuo = 30.0f;
                 ctx.golpes.push_back(g);
+                if (ini.filhoteRato) ++ini.mordidasFilhote;
                 ini.estado = EstadoIA::Recuperando;
                 ini.timer = 0.35f;
                 ini.recarga = 0.9f;
@@ -379,7 +446,10 @@ void decidirRato(Inimigo& ini, ContextoIA& ctx, float dt, float distancia) {
             }
             ini.timer -= dt;
             afastar(ini, ctx, p.velocidade, dt);
-            if (ini.timer <= 0.0f) ini.estado = EstadoIA::Perseguindo;
+            if (ini.timer <= 0.0f) {
+                if (ini.filhoteRato && ini.mordidasFilhote > 0) ini.vivo = false;
+                else ini.estado = EstadoIA::Perseguindo;
+            }
             break;
         default: break;
     }
@@ -1068,6 +1138,19 @@ Inimigo criarInimigo(TipoInimigo tipo, IdEntidade id, Vec2 pes) {
     return ini;
 }
 
+const char* nomeFormaRato(int forma) {
+    static const char* NOMES[] = {"Rato sombrio", "Rato sombrio", "Rato do lodo", "Rato da Neibolt",
+                                  "Rato do ralo", "Rato em brasa", "Rei dos ratos"};
+    return NOMES[std::clamp(forma, 1, 6)];
+}
+
+const char* atlasFormaRato(int forma, bool filhote) {
+    if (filhote) return "rato_filhote_8dir";
+    static const char* ATLAS[] = {"rato_8dir", "rato_8dir", "rato_lodo_8dir", "rato_neibolt_8dir",
+                                  "rato_ralo_8dir", "rato_brasa_8dir", "rato_rei_8dir"};
+    return ATLAS[std::clamp(forma, 1, 6)];
+}
+
 bool padraoSemAlcance(FormaPadrao f) {
     return f == FormaPadrao::Invocar || f == FormaPadrao::Mergulho || f == FormaPadrao::Nuvem || f == FormaPadrao::Porta ||
            f == FormaPadrao::Inundar || f == FormaPadrao::Golfada || f == FormaPadrao::Chuva || f == FormaPadrao::Salto ||
@@ -1145,13 +1228,18 @@ Retangulo hurtboxInimigo(const Inimigo& ini) {
         w = 64.0f;
         h = 60.0f;
     }
+    if (ini.tipo == TipoInimigo::Rato && ini.formaRato == 6 && !ini.filhoteRato) {
+        w = 34.0f;
+        h = 32.0f;
+    }
+    if (ini.filhoteRato) { w = 14.0f; h = 12.0f; }
     return {ini.pes.x - w / 2.0f, ini.pes.y - h, w, h};
 }
 
 bool podeSerAtingido(const Inimigo& ini) {
     // Luzes Mortas (PRD §4.5): o Pennywise IV só fica vulnerável logo depois de cada ataque.
     if (ini.tipo == TipoInimigo::PennywiseIV && ini.fase == 3 && ini.estado != EstadoIA::Recuperando) return false;
-    return ini.vivo && ini.surgindo <= 0.0f && ini.transicao <= 0.0f && ini.submerso <= 0.0f;
+    return ini.vivo && ini.surgindo <= 0.0f && ini.transicao <= 0.0f && ini.submerso <= 0.0f && ini.evoluindoRato <= 0.0f;
 }
 
 void atualizarInimigo(Inimigo& ini, ContextoIA& ctx, float dt) {
@@ -1161,7 +1249,14 @@ void atualizarInimigo(Inimigo& ini, ContextoIA& ctx, float dt) {
     if (ini.flash > 0.0f) ini.flash -= dt;
     if (ini.lento > 0.0f) ini.lento -= dt;
     if (ini.recarga > 0.0f) ini.recarga -= dt;
+    if (ini.recargaPoderRato > 0.0f) ini.recargaPoderRato -= dt;
+    if (ini.frenesiRato > 0.0f) ini.frenesiRato -= dt;
     if (ini.surgindo > 0.0f) { ini.surgindo -= dt; return; }
+    if (ini.evoluindoRato > 0.0f) {
+        ini.evoluindoRato -= dt;
+        if (ini.evoluindoRato <= 0.0f) ini.formaRato = ini.formaRatoDestino;
+        return;
+    }
     if (ini.transicao > 0.0f) { ini.transicao -= dt; return; }   // chefe trocando de fase
     // Espectro em fumaça (13.2): o teleporte corre AQUI, em todo quadro. Dentro do decidir ele só
     // contava nos estados que chamam o comportamento: perdendo Bill de vista, a fumaça congelava e
@@ -1183,7 +1278,15 @@ void atualizarInimigo(Inimigo& ini, ContextoIA& ctx, float dt) {
         ini.pes = moverComColisao(ctx.sala, ini.pes, CAIXA_INIMIGO, escalar(ini.empurrao, dt), parametrosDe(ini.tipo).voa);
         ini.empurrao = escalar(ini.empurrao, std::pow(0.0005f, dt));
     }
-    if (ini.atordoado > 0.0f) { ini.atordoado -= dt; return; }
+    if (ini.atordoado > 0.0f) {
+        if (ini.fasePoderRato == 4) {
+            ini.fasePoderRato = 0;   // clarão interrompe o guincho antes de chamar os filhotes
+            ini.estado = EstadoIA::Recuperando;
+            ini.timer = 0.35f;
+        }
+        ini.atordoado -= dt;
+        return;
+    }
 
     // Percepção: distância de detecção + linha de visão (paredes bloqueiam).
     const ParametrosInimigo& p = parametrosDe(ini.tipo);
