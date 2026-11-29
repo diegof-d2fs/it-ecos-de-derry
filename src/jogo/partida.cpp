@@ -2396,7 +2396,8 @@ void entrarNaSala(EstadoPartida& p, const Conteudo& c, int indice, const PortaSa
     }
     // Loja do Elias: as ofertas desta visita (PRD §11.3).
     p.loja.clear();
-    if (p.sala.modelo->tipo == TipoSala::Loja || salaTemElias(p)) p.loja = montarLoja(p, p.rngGerador);   // e o Covil (v1.1.1)
+    if (p.sala.modelo->tipo == TipoSala::Loja || salaTemElias(p))   // e a banca do Covil (v1.2.0), com estoque fixo (v1.2.1)
+        p.loja = p.sala.modelo->bioma == BIOMA_COVIL ? montarLojaDoCovil(p) : montarLoja(p, p.rngGerador);
     // Refúgio (área segura): cura ao entrar (PRD §5.2).
     if (p.sala.modelo->tipo == TipoSala::Refugio) {
         const int cura = p.bill.stats.hpMax * CURA_REFUGIO_PCT / 100;

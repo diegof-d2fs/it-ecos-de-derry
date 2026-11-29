@@ -49,6 +49,13 @@ export async function abrirEdge({porta = 9334, pastaFotos} = {}) {
     if (m.method === 'Network.requestWillBeSent') pedidos.push(m.params.request.url);
   });
   const cdp = (method, params = {}) => new Promise(r => { const n = ++id; pend.set(n, r); ws.send(JSON.stringify({id: n, method, params})); });
+  // Controles FÍSICOS do PC ficam fora do teste (28/11: um DualShock em uso nesta máquina mexia nos menus do QA e a
+  // suíte de menus falhava 15 vezes sem bug nenhum). As suítes que simulam controle trocam o getGamepads por conta
+  // própria, depois deste. ECOS_QA_CONTROLE_REAL=1 deixa o controle de verdade entrar (teste manual de propósito).
+  if (process.env.ECOS_QA_CONTROLE_REAL !== '1') {
+    await cdp('Page.addScriptToEvaluateOnNewDocument', {source:
+      `Object.defineProperty(navigator, 'getGamepads', {configurable: true, writable: true, value: () => []});`});
+  }
   async function js(expr) {
     const r = await cdp('Runtime.evaluate', {expression: expr, awaitPromise: true, returnByValue: true});
     if (r.result?.exceptionDetails) throw Error(expr + ' -> ' + JSON.stringify(r.result.exceptionDetails.exception?.description));

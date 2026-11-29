@@ -22,7 +22,8 @@ constexpr int BIOMA_DA_MANIVELA = 1;     // o Elias e a grade de manutenção fi
 struct OfertaLoja {
     TipoItem item = TipoItem::Total;     // Total = é um Eco aleatório do amigo do bioma
     int preco = 0;
-    bool vendida = false;
+    int estoque = 1;                     // quantas unidades (v1.2.1: a banca do Covil vende 2 kits, 3 barquinhos...)
+    bool vendida = false;                // acabou o estoque
 };
 
 enum class ResultadoCompra : std::uint8_t { Comprou, SemMoedas, SemEspaco, Vendida, Invalida };
@@ -30,6 +31,9 @@ enum class ResultadoCompra : std::uint8_t { Comprou, SemMoedas, SemEspaco, Vendi
 // Ofertas da loja (sem repetir; nada que não caiba ou não exista: melhoria no máximo, escudo
 // já equipado, Eco sem Eco novo a oferecer ficam de fora).
 std::vector<OfertaLoja> montarLoja(const EstadoPartida& p, Rng& rng);
+// A última banca, no Covil (pedido do Diego, 28/11): estoque FIXO para a luta contra o Pennywise IV (cura, clarão,
+// dano e defesa), sem sorteio e sem o que não serve no fim (chave enferrujada, óculos).
+std::vector<OfertaLoja> montarLojaDoCovil(const EstadoPartida& p);
 // Compra a oferta `indice` com moedas de prata (o Eco é aplicado na hora).
 ResultadoCompra comprar(EstadoPartida& p, int indice);
 std::string nomeDaOferta(const EstadoPartida& p, const OfertaLoja& o);

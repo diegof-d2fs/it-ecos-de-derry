@@ -46,7 +46,9 @@ async function abrir(caminho) {
     await p.js(`document.getElementById('sem-conta').click(); true`);
   }
   if (!await p.ate(`typeof window.ecosCarregou === 'function' && document.getElementById('jogar').style.display === 'block'`, 120000)) return false;
-  await tocar('touchStart', [[300, 180, 1]]); await tocar('touchEnd', []);
+  // Fecha a capa tocando num CANTO sem item (28/11): em (300, 180), quando o Edge entregava o toque logo depois de a
+  // capa sumir, ele caía em "Itens e efeitos" e a suíte falhava às vezes (num aparelho real o toque fica com a capa).
+  await tocar('touchStart', [[12, 12, 1]]); await tocar('touchEnd', []);
   await espera(3500);
   return true;
 }

@@ -19,15 +19,20 @@
 #   bash tools/publicar_web.sh previa           sobe o build atual (pode ser -dev) em ecosdederry.click/previa/ para
 #                                               testar no celular, SEM mudar o que está no ar
 #   bash tools/publicar_web.sh preparar         cria o bucket e a distribuição (ambiente novo), sem enviar nada
+#   bash tools/publicar_web.sh registrar vX.Y.Z vA.B.C
+#                                               acrescenta ao histórico "vX.Y.Z (antes: vA.B.C)" com segurança (lê e
+#                                               confere antes; nunca grava em cima de um histórico que não leu).
+#                                               ÚNICO jeito de corrigir o histórico: nada de comandos avulsos na AWS.
 # ECOS_ENSAIO=1 antes do comando: só mostra o que mudaria na AWS (as leituras acontecem de verdade).
 # Antes de publicar: tools/export_web.py e o build web (emcmake cmake -S . -B build-web && cmake --build build-web).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 MODO="${1:-publicar}"
 ALVO="${2:-}"
+ANTES_ARG="${3:-}"
 case "$MODO" in
-    publicar|preparar|listar|rollback|ativar|migrar|previa) ;;
-    *) echo "Uso: bash tools/publicar_web.sh [publicar|listar|rollback|ativar vX.Y.Z|migrar|previa|preparar]" >&2; exit 2 ;;
+    publicar|preparar|listar|rollback|ativar|migrar|previa|registrar) ;;
+    *) echo "Uso: bash tools/publicar_web.sh [publicar|listar|rollback|ativar vX.Y.Z|registrar vX.Y.Z vA.B.C|migrar|previa|preparar]" >&2; exit 2 ;;
 esac
 ENSAIO="${ECOS_ENSAIO:-0}"
 GUARDAR=5                      # versões guardadas no bucket
@@ -85,7 +90,32 @@ versoes_guardadas() {   # uma por linha, da mais antiga para a mais nova
 
 existe_versao() { aws s3api head-object --bucket "$BUCKET" --key "releases/$1/index.html" > /dev/null 2>&1; }
 
-ler_historico() { aws s3 cp "s3://$BUCKET/$HISTORICO" - 2>/dev/null || true; }
+ler_historico() { aws s3 cp "s3://$BUCKET/$HISTORICO" - 2>/dev/null || true; }   # só para MOSTRAR e escolher o rollback
+# Para GRAVAR (28/11): lê de verdade ou falha. "Não consegui ler" nunca vira "histórico vazio": se o arquivo existe (ou a
+# credencial falhou), devolve erro; vazio só quando o histórico ainda não existe. Gravar em cima de uma leitura falha
+# apagaria o histórico inteiro (quase aconteceu numa correção à mão em 28/11).
+ler_historico_para_gravar() {
+    local h
+    if h=$(aws s3 cp "s3://$BUCKET/$HISTORICO" - 2>/dev/null); then
+        [ -n "$h" ] && printf '%s\n' "$h"
+        return 0
+    fi
+    aws sts get-caller-identity > /dev/null 2>&1 || return 1                                 # credencial: não sei
+    aws s3api head-object --bucket "$BUCKET" --key "$HISTORICO" > /dev/null 2>&1 && return 1   # existe e não li
+    return 0                                                                                     # ainda não existe
+}
+# Acrescenta uma linha ao histórico com segurança (ativar e registrar).
+gravar_no_historico() {
+    local linha="$1" atual hist="$TMP/historico.txt"
+    if ! atual=$(ler_historico_para_gravar); then
+        echo "ATENÇÃO: não consegui LER o histórico; não vou sobrescrevê-lo. Depois, rode:" >&2
+        echo "  bash tools/publicar_web.sh registrar $(awk '{v = $2; a = $4; sub(/\)$/, "", a); print v, a}' <<< "$linha")" >&2
+        return 1
+    fi
+    { [ -n "$atual" ] && printf '%s\n' "$atual"; echo "$linha"; } > "$hist"
+    [ "$(wc -l < "$hist")" -ge 1 ] || return 1
+    mudar s3 cp "$hist" "s3://$BUCKET/$HISTORICO" --content-type "text/plain; charset=utf-8" --only-show-errors
+}
 
 aplicar_politica() {   # só esta distribuição lê; a raiz continua liberada até a v1.0.0 sair do histórico
     local arn
@@ -160,12 +190,9 @@ PY
         aws cloudfront wait distribution-deployed --id "$DIST_ID"
     fi
     invalidar "/*"
-    local hist="$TMP/historico.txt"
-    { ler_historico; echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $versao (antes: $antes)"; } > "$hist"
-    if ! mudar s3 cp "$hist" "s3://$BUCKET/$HISTORICO" --content-type "text/plain; charset=utf-8" --only-show-errors; then
+    if ! gravar_no_historico "$(date -u +%Y-%m-%dT%H:%M:%SZ) $versao (antes: $antes)"; then
         echo "ATENÇÃO: $versao ESTÁ no ar, mas o histórico de versões não foi gravado (credencial?)." >&2
-        echo "Renove a credencial e acrescente esta linha em s3://$BUCKET/$HISTORICO:" >&2
-        echo "  $(tail -1 "$hist")" >&2
+        echo "Renove a credencial e rode: bash tools/publicar_web.sh registrar $versao $antes" >&2
         exit 1
     fi
     echo "$versao no ar."
@@ -199,6 +226,15 @@ if [ "$MODO" = "listar" ]; then
     done
     echo "Últimas ativações:"
     ler_historico | tail -5 | sed 's/^/  /'
+    exit 0
+fi
+if [ "$MODO" = "registrar" ]; then
+    [[ "$ALVO" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] && [[ "$ANTES_ARG" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+|raiz)$ ]] ||
+        { echo "Uso: bash tools/publicar_web.sh registrar vX.Y.Z vA.B.C   (a versão ativada e a que estava antes)" >&2; exit 2; }
+    credencial_valida
+    if ler_historico | grep -q " $ALVO (antes: $ANTES_ARG)"; then echo "Já registrado: $ALVO (antes: $ANTES_ARG)."; exit 0; fi
+    gravar_no_historico "$(date -u +%Y-%m-%dT%H:%M:%SZ) $ALVO (antes: $ANTES_ARG)" || exit 1
+    echo "Registrado no histórico: $ALVO (antes: $ANTES_ARG)."
     exit 0
 fi
 if [ "$MODO" = "ativar" ]; then

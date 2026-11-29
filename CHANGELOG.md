@@ -11,6 +11,15 @@ Todas as mudanças que chegam a quem joga ficam registradas aqui. O formato segu
 A versão fica no arquivo `VERSAO`, aparece no canto do menu inicial e vai junto com cada feedback da web. Cada
 versão publicada tem uma tag `vX.Y.Z` no git e uma pasta própria na AWS, o que permite voltar à anterior.
 
+## [1.2.1] - 28/11/2026
+
+### Correções
+- A banca do Elias no Covil tinha um sorteio de 3 itens, um de cada, e até chave enferrujada no fim do jogo. Agora o
+  estoque é fixo e pensado para o Pennywise IV: 2 kits de cura, 2 barquinhos de papel, 2 baterias, 2 fichas de coragem
+  e a defesa que falta (escudo, melhoria de arma ou tônico).
+- Em qualquer loja, dá para comprar mais de uma unidade do mesmo item, enquanto houver estoque, dinheiro e espaço; a
+  linha mostra quantas restam.
+
 ## [1.2.0] - 28/11/2026
 
 ### Novidades

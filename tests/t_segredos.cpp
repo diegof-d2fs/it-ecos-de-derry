@@ -304,3 +304,11 @@ TESTE(piloto_contorna_o_pilar_com_o_chefe_do_outro_lado) {
     const ResultadoSimulacao r = simularTentativa(c, 17, Dificuldade::Dificil, LIMITE_SIMULACAO_S);
     VERIFICAR(r.fim == FimSimulacao::Completou || r.fim == FimSimulacao::Venceu);
 }
+
+// Regressão (28/11, seed 4 no Normal, com a banca do Covil): nas Luzes Mortas o Bill ficava na luz e o Pennywise IV
+// parado longe, os dois esperando, por 3.550 s. Se ele não vem, o piloto vai provocá-lo.
+TESTE(piloto_provoca_o_pennywise_que_nao_vem_nas_luzes_mortas) {
+    const Conteudo c = conteudoReal();
+    const ResultadoSimulacao r = simularTentativa(c, 4, Dificuldade::Normal, LIMITE_SIMULACAO_S);
+    VERIFICAR(r.fim == FimSimulacao::Completou || r.fim == FimSimulacao::Venceu);
+}

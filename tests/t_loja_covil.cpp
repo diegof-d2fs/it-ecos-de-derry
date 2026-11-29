@@ -1,6 +1,7 @@
 // v1.1.1 (pedido do Diego, 28/11): a banca do Elias na antecâmara do Covil, para comprar antes do Pennywise IV.
 #include <filesystem>
 
+#include "jogo/loja.h"
 #include "jogo/partida.h"
 #include "teste.h"
 
@@ -42,4 +43,37 @@ TESTE(loja_covil_nao_consome_a_manivela_sem_grade) {
     falarComElias(p, c);
     VERIFICAR(p.pendencia == Pendencia::Loja);   // vende; a manivela fica para a grade de uma loja de verdade
     VERIFICAR(p.inventario.quantidades[static_cast<std::size_t>(TipoItem::Manivela)] == 1 && !p.manivelaEntregue);
+}
+
+// v1.2.1 (Diego, 28/11: "só três itens, um de cada, e uma chave no fim do jogo pra quê?"): estoque fixo para a luta.
+TESTE(loja_covil_estoque_fixo_para_a_luta_final) {
+    const Conteudo c = conteudoReal();
+    EstadoPartida p;
+    iniciarPartida(p, c, 11, sala(c, "b7_entrada"), Dificuldade::Normal);
+    int kits = 0, barquinhos = 0, baterias = 0, fichas = 0, inuteis = 0;
+    for (const OfertaLoja& o : p.loja) {
+        if (o.item == TipoItem::Kit) kits = o.estoque;
+        if (o.item == TipoItem::Barquinho) barquinhos = o.estoque;
+        if (o.item == TipoItem::Bateria) baterias = o.estoque;
+        if (o.item == TipoItem::FichaCoragem) fichas = o.estoque;
+        if (o.item == TipoItem::ChaveEnferrujada || o.item == TipoItem::Oculos) ++inuteis;
+    }
+    VERIFICAR(kits == 2 && barquinhos == 2 && baterias == 2 && fichas == 2 && inuteis == 0);
+    VERIFICAR(p.loja.size() == 5);   // cabe na tela da loja
+}
+
+TESTE(loja_compra_mais_de_uma_unidade_ate_o_estoque) {
+    const Conteudo c = conteudoReal();
+    EstadoPartida p;
+    iniciarPartida(p, c, 11, sala(c, "b7_entrada"), Dificuldade::Normal);
+    p.inventario.quantidades[static_cast<std::size_t>(TipoItem::Moeda)] = 500;
+    p.inventario.quantidades[static_cast<std::size_t>(TipoItem::Kit)] = 0;
+    int kit = -1;
+    for (int i = 0; i < static_cast<int>(p.loja.size()); ++i) if (p.loja[static_cast<std::size_t>(i)].item == TipoItem::Kit) kit = i;
+    VERIFICAR(kit >= 0);
+    VERIFICAR(comprar(p, kit) == ResultadoCompra::Comprou && !p.loja[static_cast<std::size_t>(kit)].vendida);
+    VERIFICAR(comprar(p, kit) == ResultadoCompra::Comprou && p.loja[static_cast<std::size_t>(kit)].vendida);
+    VERIFICAR(comprar(p, kit) == ResultadoCompra::Vendida);
+    VERIFICAR(p.inventario.quantidades[static_cast<std::size_t>(TipoItem::Kit)] == 2);
+    VERIFICAR(p.inventario.quantidades[static_cast<std::size_t>(TipoItem::Moeda)] == 500 - 2 * definicaoDe(TipoItem::Kit).preco);
 }

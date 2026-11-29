@@ -1972,7 +1972,9 @@ void desenharLoja(const Jogo& jogo, Canvas& canvas, const Recursos& r, const Est
         } else {
             desenharIcone(canvas, r, o.item, x + 36, ly);
         }
-        desenharTexto(canvas, r.fonteMedia, x + 62, ly, paraWide(nomeDaOferta(p, o)), o.vendida ? COR_UI_APAGADO : COR_TEXTO);
+        std::wstring nome = paraWide(nomeDaOferta(p, o));
+        if (!o.vendida && o.estoque > 1) nome += L"  ×" + std::to_wstring(o.estoque);   // quantas restam
+        desenharTexto(canvas, r.fonteMedia, x + 62, ly, nome, o.vendida ? COR_UI_APAGADO : COR_TEXTO);
         desenharTexto(canvas, r.fontePequena, x + 62, ly + 18,
                       o.item != TipoItem::Total ? paraWide(definicaoDe(o.item).descricao)
                                                 : L"Um Eco que você ainda não tem (Comum, Raro ou Épico), na hora.",

@@ -41,6 +41,26 @@ std::vector<OfertaLoja> montarLoja(const EstadoPartida& p, Rng& rng) {
     return ofertas;
 }
 
+std::vector<OfertaLoja> montarLojaDoCovil(const EstadoPartida& p) {
+    std::vector<OfertaLoja> ofertas;
+    auto oferecer = [&](TipoItem t, int estoque) {
+        OfertaLoja o;
+        o.item = t;
+        o.preco = definicaoDe(t).preco;
+        o.estoque = estoque;
+        ofertas.push_back(o);
+    };
+    oferecer(TipoItem::Kit, 2);
+    oferecer(TipoItem::Barquinho, 2);
+    oferecer(TipoItem::Bateria, 2);
+    oferecer(TipoItem::FichaCoragem, 2);
+    // A 5ª linha (a tela comporta 5): a defesa que ainda falta; com tudo, a velocidade para desviar.
+    if (espacoPara(p.bill, p.inventario, TipoItem::Escudo) > 0) oferecer(TipoItem::Escudo, 1);
+    else if (espacoPara(p.bill, p.inventario, TipoItem::MelhoriaArma) > 0) oferecer(TipoItem::MelhoriaArma, 1);
+    else oferecer(TipoItem::Tonico, 1);
+    return ofertas;
+}
+
 ResultadoCompra comprar(EstadoPartida& p, int indice) {
     if (indice < 0 || indice >= static_cast<int>(p.loja.size())) return ResultadoCompra::Invalida;
     OfertaLoja& o = p.loja[static_cast<std::size_t>(indice)];
@@ -55,7 +75,7 @@ ResultadoCompra comprar(EstadoPartida& p, int indice) {
         coletarNoInventario(p.bill, p.inventario, o.item, 1);
     }
     p.inventario.quantidades[static_cast<std::size_t>(TipoItem::Moeda)] -= o.preco;
-    o.vendida = true;
+    if (--o.estoque <= 0) o.vendida = true;
     ++p.compras;
     return ResultadoCompra::Comprou;
 }

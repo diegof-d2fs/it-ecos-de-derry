@@ -37,6 +37,7 @@ struct MemoriaPiloto {
     Vec2 posicaoReferencia;
     float tempoSemProgresso = 0.0f;
     int travamentos = 0;                  // contagem total (telemetria / testes)
+    float chefeLonge = 0.0f;              // Luzes Mortas: há quanto tempo o Pennywise não vem (provocar depois de 6 s)
     Celula ronda{-1, -1};                 // canto escuro para onde está rondando
     float tempoRonda = 0.0f;
     float cicloEspera = 0.0f;             // últimos inimigos caçam Bill: alterna esperar (8 s) e rondar (8 s)

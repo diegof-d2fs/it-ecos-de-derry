@@ -220,7 +220,7 @@ bool desviar(const EstadoPartida& p, MemoriaPiloto& m, EstadoEntrada& e) {
 // Georgie: a ilusão fere ao toque e a voz puxa; perto dela, o piloto se afasta (o que uma pessoa faz ao ver
 // a capa amarela vindo). Luzes Mortas: fica DENTRO de um círculo (acompanhando o giro); só sai para bater
 // quando o Pennywise está na recuperação, perto.
-bool covil(const EstadoPartida& p, MemoriaPiloto& m, EstadoEntrada& e) {
+bool covil(const EstadoPartida& p, MemoriaPiloto& m, EstadoEntrada& e, float dt) {
     const Jogador& b = p.bill;
     if (p.georgie.ativo) {
         const Vec2 d = subtrair(b.pes, p.georgie.pes);
@@ -236,6 +236,14 @@ bool covil(const EstadoPartida& p, MemoriaPiloto& m, EstadoEntrada& e) {
     if (!p.luzesMortas || p.quantasLuzes <= 0) return false;
     const Inimigo* ch = chefeNaSala(p);
     if (ch && ch->estado == EstadoIA::Recuperando && comprimento(subtrair(ch->pes, b.pes)) < 90.0f) return false;   // a janela: bater
+    // Provocar (28/11, seed 4 no Normal: 3.550 s com o Bill na luz e o Pennywise parado longe, os dois esperando): se ele
+    // não vem em 6 s, o piloto vai até ele (combater), provoca o ataque, desvia e bate na recuperação, como uma pessoa.
+    const bool longe = ch && comprimento(subtrair(ch->pes, b.pes)) > 150.0f;
+    m.chefeLonge = longe ? m.chefeLonge + dt : 0.0f;
+    if (m.chefeLonge > 6.0f) {
+        if (m.chefeLonge > 14.0f) m.chefeLonge = 0.0f;   // 8 s indo atrás dele; depois volta a esperar na luz
+        return false;
+    }
     int melhor = 0;
     float menor = 1e9f;
     for (int i = 0; i < p.quantasLuzes; ++i) {
@@ -1056,7 +1064,7 @@ EstadoEntrada pilotar(const EstadoPartida& p, MemoriaPiloto& m, float dt) {
     if (m.itemMenu != TipoItem::Total && p.pendencia != Pendencia::Inventario && ++m.quadrosMenu > 12) {
         m.itemMenu = TipoItem::Total;   // o menu não abriu (ex.: a partida acabou): desiste
     }
-    if (!resolverMenu(p, m, e) && !prologo(p, m, e) && !clube(p, m, e) && !festa(p, m, e) && !desviar(p, m, e) && !covil(p, m, e) && !cuidar(p, m, e) && !combater(p, m, e, dt) && !missao(p, m, e) &&
+    if (!resolverMenu(p, m, e) && !prologo(p, m, e) && !clube(p, m, e) && !festa(p, m, e) && !desviar(p, m, e) && !covil(p, m, e, dt) && !cuidar(p, m, e) && !combater(p, m, e, dt) && !missao(p, m, e) &&
         !coletar(p, m, e) && !sair(p, m, e) && !explorar(p, m, e)) {
         m.objetivo = ObjetivoPiloto::Parado;
         m.descricao = "Esperando";
