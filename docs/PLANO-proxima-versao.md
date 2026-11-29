@@ -743,9 +743,9 @@ publicado no meio do caminho; a Etapa 0 só prepara a AWS para guardar versões 
 | 4 | Partes B, C e F: código (8 direções, formas, poderes, evolução, piloto, dano pelo chão, sons agrupados) | 4 a 5 dias | Depois das imagens aprovadas | Partes F e C feitas; Parte B feita em 28/11 (commit `80cf16e`: formas, poderes, evolução, save, vitrine, piloto). Defeitos achados e corrigidos: filhote da `b3_c04` fugindo para sempre; filhotes nascendo dentro da parede (seed 15434); piloto entrando na faixa de jatos acesos (seed 18) |
 | 4b | Parte H: chefes 10% mais fortes e 10% mais ágeis (seção 36) | ½ dia | Antes do balanceamento | feita em 28/11 (commit da Parte H; Covil 10/10 no teste, 19/20 em 20 seeds) |
 | 5 | Balanceamento com o piloto e testes | 1 a 2 dias | | feita em 28/11: Fácil 30/30, Normal 30/30, Difícil 28/30 (2 mortes, ambas para ratos; nenhum empate). v1.0.0: 30, 29 e 28. A 1ª medição achou um empate do piloto na quina de um pilar da `b1_chefe` (seed 17), corrigido com `corredorLivre`. Bateria: 347 testes, 0 falhas |
-| 6 | Wiki, README, CHANGELOG, publicação da v1.1.0 na AWS, novo `.exe`, tag `v1.1.0` | ½ dia | | pendente |
+| 6 | Wiki, README, CHANGELOG, publicação da v1.1.0 na AWS, novo `.exe`, tag `v1.1.0` | ½ dia | | feita em 28/11: tag `v1.1.0` (`2976feb`), AWS `releases/v1.1.0` no ar desde 29/11 00:57 UTC (v1.0.0 guardada para rollback), conferida como jogador que volta (`tools/qa/qa_cache.mjs` e produção), `.exe` novo em `ECOS_APRESENTACAO` (cópia da v1.0.0 em `ECOS_APRESENTACAO_v1.0.0_backup`), wiki com a seção dos ratos |
 | 3b | Parte G: o mapa (Derry, bioma, sala), pacote v14 de imagens | 3 a 4 dias, mais a aprovação | Depois dos menus por toque | feita (28/11) |
-| 7 | Parte E: imagens v3 (feed e story) e texto do post com as notas da versão | ½ dia, mais a aprovação | Só depois de tudo no ar | pendente |
+| 7 | Parte E: imagens v3 (feed e story) e texto do post com as notas da versão | ½ dia, mais a aprovação | Só depois de tudo no ar | imagens v3 e texto feitos em 28/11 (`divulgacao/scripts/montar_divulgacao_v3.py`); esperando a aprovação do Diego para copiar ao OneDrive |
 
 **Total:** cerca de 13 a 17 dias de trabalho, mais o tempo de aprovação das imagens (sprites e divulgação). **Custo na AWS:** zero (arquivos estáticos; o pacote de imagens da web cresce alguns MB).
 
