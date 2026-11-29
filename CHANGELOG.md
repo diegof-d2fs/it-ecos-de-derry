@@ -11,7 +11,7 @@ Todas as mudanças que chegam a quem joga ficam registradas aqui. O formato segu
 A versão fica no arquivo `VERSAO`, aparece no canto do menu inicial e vai junto com cada feedback da web. Cada
 versão publicada tem uma tag `vX.Y.Z` no git e uma pasta própria na AWS, o que permite voltar à anterior.
 
-## [Não lançada] 1.1.0
+## [1.1.0] - 28/11/2026
 
 ### Novidades
 - **Celular e tablet**: controle na tela durante a partida (analógico sempre à vista, botões no estilo do controle do
