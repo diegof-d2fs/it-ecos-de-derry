@@ -124,8 +124,16 @@ enviar_pasta() {
 
 # Coloca uma versão guardada no ar: troca o origin path, espera a distribuição propagar e limpa o cache.
 # $2 = "recem_enviada": no ensaio de publicar/migrar, a pasta não foi enviada de verdade e isso não é erro.
+# A credencial ainda vale? (28/11: ela expirou no meio da v1.2.0, logo depois da troca, e o histórico ficou sem a linha.)
+credencial_valida() {
+    aws sts get-caller-identity --query Account --output text > /dev/null 2>&1 && return 0
+    echo "A credencial da AWS expirou ou falta. Renove (ou entre pelo SSO) e rode de novo: nada foi trocado no ar." >&2
+    exit 1
+}
+
 ativar() {
     local versao="$1" antes etag cfg novo
+    credencial_valida
     if ! existe_versao "$versao"; then
         if [ "$ENSAIO" = "1" ] && [ "${2:-}" = "recem_enviada" ]; then echo "[ensaio] (releases/$versao ainda não existe de verdade)"
         else echo "A versão $versao não está guardada em releases/." >&2; exit 1; fi
@@ -154,7 +162,12 @@ PY
     invalidar "/*"
     local hist="$TMP/historico.txt"
     { ler_historico; echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $versao (antes: $antes)"; } > "$hist"
-    mudar s3 cp "$hist" "s3://$BUCKET/$HISTORICO" --content-type "text/plain; charset=utf-8" --only-show-errors
+    if ! mudar s3 cp "$hist" "s3://$BUCKET/$HISTORICO" --content-type "text/plain; charset=utf-8" --only-show-errors; then
+        echo "ATENÇÃO: $versao ESTÁ no ar, mas o histórico de versões não foi gravado (credencial?)." >&2
+        echo "Renove a credencial e acrescente esta linha em s3://$BUCKET/$HISTORICO:" >&2
+        echo "  $(tail -1 "$hist")" >&2
+        exit 1
+    fi
     echo "$versao no ar."
 }
 
