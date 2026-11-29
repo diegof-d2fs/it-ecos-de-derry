@@ -91,6 +91,14 @@ std::vector<Celula> montarCaminho(const EstadoPartida& p, const Busca& b, Celula
 
 bool planejar(const EstadoPartida& p, MemoriaPiloto& m, Celula destino);
 
+// A reta a→b com a largura de um corpo: o centro e as duas bordas passam livres (a quina de um pilar barra a borda).
+bool corredorLivre(const SalaViva& sala, Vec2 a, Vec2 b, float meiaLargura) {
+    const Vec2 d = normalizar(subtrair(b, a));
+    const Vec2 lado = escalar(Vec2{-d.y, d.x}, meiaLargura);
+    return segmentoLivre(sala, a, b, true) && segmentoLivre(sala, somar(a, lado), somar(b, lado), true) &&
+           segmentoLivre(sala, subtrair(a, lado), subtrair(b, lado), true);
+}
+
 // O segmento reto a→b não passa por armadilha conhecida (amostra a cada 8 px).
 bool segmentoSemArmadilha(const EstadoPartida& p, Vec2 a, Vec2 b) {
     const Vec2 d = subtrair(b, a);
@@ -404,7 +412,9 @@ bool combater(const EstadoPartida& p, MemoriaPiloto& m, EstadoEntrada& e, float 
             }
         }
     }
-    if (dist < 2.5f * TILE && segmentoLivre(p.sala, b.pes, alvo->pes, true) && segmentoSemArmadilha(p, b.pes, alvo->pes)) {
+    // Reta só com o CORREDOR do corpo livre (28/11, seed 17 no Difícil): a linha entre os centros passava livre, mas a
+    // caixa de Bill batia na quina do pilar com o chefe do outro lado, e os dois se empurravam para sempre.
+    if (dist < 2.5f * TILE && corredorLivre(p.sala, b.pes, alvo->pes, CAIXA_BILL.x / 2.0f) && segmentoSemArmadilha(p, b.pes, alvo->pes)) {
         e.eixo = dir;
     } else {
         if (m.destino.col != destino.col || m.destino.lin != destino.lin || m.quadro % 18 == 0) planejar(p, m, destino);

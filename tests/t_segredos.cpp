@@ -296,3 +296,11 @@ TESTE(piloto_nao_alterna_alvos_quando_um_some_atras_do_pilar) {
     const ResultadoSimulacao r = simularTentativa(c, 18, Dificuldade::Dificil, LIMITE_SIMULACAO_S);   // o limite cresce com os biomas
     VERIFICAR(r.fim == FimSimulacao::Completou || r.fim == FimSimulacao::Venceu);
 }
+
+// Regressão (28/11, seed 17 no Difícil): Bill e o Pennywise I se empurravam pela quina de um pilar da b1_chefe por
+// 5.400 s; a linha reta entre os centros passava livre, o corpo não. Depois de travar, o piloto vai pelo caminho.
+TESTE(piloto_contorna_o_pilar_com_o_chefe_do_outro_lado) {
+    const Conteudo c = conteudoReal();
+    const ResultadoSimulacao r = simularTentativa(c, 17, Dificuldade::Dificil, LIMITE_SIMULACAO_S);
+    VERIFICAR(r.fim == FimSimulacao::Completou || r.fim == FimSimulacao::Venceu);
+}

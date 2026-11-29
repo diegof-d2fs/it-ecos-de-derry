@@ -14,11 +14,33 @@ versão publicada tem uma tag `vX.Y.Z` no git e uma pasta própria na AWS, o que
 ## [Não lançada] 1.1.0
 
 ### Novidades
+- **Celular e tablet**: controle na tela durante a partida (analógico sempre à vista, botões no estilo do controle do
+  Xbox, o × esconde só os botões) e todos os menus por toque direto, do menu inicial ao memory card. Nos menus, só os
+  botões que servem naquela tela.
+- **Tela cheia**: no Android entra sozinha no primeiro toque; no iPhone, pela opção "Adicionar à Tela de Início" (o
+  jogo vira um app com ícone próprio). A tela não apaga durante a partida.
+- **Mapa** (M, LT ou o botão Mapa no celular): Derry desenhada pelos Perdedores, o caminho do lugar atual e a planta
+  da sala, só com o que o Bill já viu.
+- **Ratos que evoluem**: cada lugar de Derry tem a sua forma (lodo, Neibolt, ralo, brasa e o Rei dos ratos na
+  Cisterna), com poderes sempre anunciados antes.
+- **Inimigos em 8 direções**: todo inimigo comum que anda vira de verdade para onde vai, de perfil e de costas.
+- **Chefes 10% mais fortes e 10% mais ágeis** em todas as dificuldades.
 - Número da versão no canto do menu inicial e em cada feedback enviado pela web.
-- Mapa (M, LT ou o botão Mapa no celular): Derry desenhada pelos Perdedores, o caminho do lugar atual e a planta da sala, só com o que o Bill já viu.
+
+### Correções
+- O golpe anunciado só acerta quem está dentro do aviso desenhado no chão (antes acertava às vezes quem já tinha saído).
+- Sons iguais no mesmo instante tocam uma vez só, um pouco mais alto (quebrar 4 caixas não toca 4 vezes).
+- No navegador do iPhone, fora da tela cheia, a barra do navegador cobria o botão A.
+- O alçapão do Clube mostrava a escolha de dificuldade antiga.
+- O analógico da tela ficava lento às vezes ao andar para os lados.
+
+### Saves
+- Quem jogou na v1.0.0 continua do mesmo ponto: o memory card antigo vale na versão nova (testado com saves reais da
+  v1.0.0 guardados no projeto).
 
 ### Interno
 - Cada versão web fica guardada na sua pasta na AWS, e dá para voltar à versão anterior em poucos minutos.
+- A prévia de teste ganha uma chave de cache nova a cada envio.
 
 ## [1.0.0] - 25/11/2026
 
