@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[Apresentador] Trabalho M3 · IT: Ecos de Derry</title>
+<link rel="icon" href="assets/img/univali-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Public+Sans:wght@500;600;650;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/deck.css?v=20261203a">
+</head>
+<body data-mode="presenter">
+
+<!-- ============================== BARRA SUPERIOR ============================== -->
+<header class="ui-bar" id="uiBar">
+  <button class="ui-btn" id="btnMenu" aria-label="Abrir menu de slides" title="Menu (M)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="lbl">Menu</span>
+  </button>
+  <div class="brand">
+    <div><b>Apresentador · Trabalho M3</b><small id="syncState" class="sync">Tela do público não aberta</small></div>
+  </div>
+  <button class="ui-btn" id="btnGrid" aria-pressed="false" title="Visão geral (G)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span class="lbl">Visão geral</span>
+  </button>
+  <button class="ui-btn" id="btnAudience" title="Abrir a tela do público em outra janela (O)" style="background:var(--amber);color:#fff;border-color:var(--amber)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="lbl">Abrir tela do público</span>
+  </button>
+  <span class="ui-sep"></span>
+  <button class="ui-btn icon hide-sm" id="btnPrint" title="Imprimir ou salvar em PDF">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+  </button>
+  <button class="ui-btn icon" id="btnHelp" title="Atalhos (?)">?</button>
+  <button class="ui-btn" id="btnFull" title="Tela cheia (F)" style="background:var(--navy);color:#fff;border-color:var(--navy)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span class="lbl">Apresentar</span>
+  </button>
+</header>
+
+<!-- ============================== PALCO ============================== -->
+<main class="stage" id="stage">
+  <div class="viewport" id="viewport">
+<!-- Slides principais são carregados de ../index.html. Abaixo, apenas os slides de apoio. -->
+<!-- =====================================================================
+     APÊNDICE · SLIDES DE APOIO PARA A ARGUIÇÃO (só no apresentador)
+     ===================================================================== -->
+<section class="slide" data-appendix data-title="Código: atributos" data-section="Apêndice">
+  <div class="kicker">Apoio · src/combate/atributos.cpp</div>
+  <h1 class="s-title">Uma função pura calcula todos os valores do combate</h1>
+  <div class="s-content">
+<pre class="code"><span class="c">// Recebe só leitura (const&amp;) e devolve uma struct nova: usada pelo HUD, pela Ficha, pelo combate e pelos testes.</span>
+<span class="k">StatsDerivados</span> <span class="f">calcularStats</span>(<span class="k">const</span> Atributos&amp; a, <span class="k">const</span> Equipamento&amp; e) {
+    StatsDerivados s;
+    s.danoBase   = (6 + 2 * a.forca + e.bonusDanoArma + 3 * e.melhorias) * (100 + e.bonusDanoPct) / 100;
+    s.hpMax      = 40 + 6 * a.coragem + e.bonusHp + e.ecoHp;
+    s.armadura   = a.coragem / 2 + e.armaduraEscudo + e.ecoArmadura;
+    s.acertoBase = 80.0f + 3.0f * a.foco;
+    s.critico    = 2.0f * a.foco;
+    s.danoClarao = 15 + 5 * a.foco;
+    s.esquiva    = <span class="f">chanceEsquiva</span>(a.agilidade);          <span class="c">// mín(30, 2 + 3·Agilidade)</span>
+    s.velocidade = (120.0f + 8.0f * a.agilidade) * (100 + e.bonusVelocidadePct + e.ecoVelocidadePct) / 100.0f;
+    s.recargaDash = 0.70f - 0.03f * a.agilidade;
+    <span class="k">return</span> s;
+}</pre>
+    <p class="note">Subir de nível: <code>concederXp(Progresso&amp;, int)</code> e <code>aplicarPonto(Progresso&amp;, int&amp; atributo)</code> em src/combate/experiencia.cpp.</p>
+  </div>
+</section>
+
+<section class="slide" data-appendix data-title="Código: IA por tabela" data-section="Apêndice">
+  <div class="kicker">Apoio · src/entidades/inimigos.cpp</div>
+  <h1 class="s-title">Um ponteiro para função por tipo de inimigo</h1>
+  <div class="s-content">
+<pre class="code"><span class="k">using</span> Comportamento = <span class="k">void</span> (*)(Inimigo&amp;, ContextoIA&amp;, <span class="k">float</span> dt, <span class="k">float</span> distancia);
+
+<span class="k">const</span> Comportamento <span class="f">TABELA_COMPORTAMENTO</span>[TOTAL_TIPOS_INIMIGO] = {
+    decidirBalao, decidirRato, decidirSombra, decidirEspectro,
+    decidirSanguessuga, decidirAfogado, decidirBoneco, decidirCabelo,
+    decidirChefe, decidirChefe, decidirChefe, decidirChefe, decidirChefe, decidirChefe, decidirChefe};
+
+<span class="c">// Máquina de estados comum; cada tipo decide o próprio ataque.</span>
+<span class="k">switch</span> (ini.estado) {
+    <span class="k">case</span> EstadoIA::Buscando:            <span class="c">// perdeu o Bill de vista: vai ao último ponto visto</span>
+        <span class="k">if</span> (ve) { ini.estado = EstadoIA::Perseguindo; <span class="k">break</span>; }
+        <span class="f">irPara</span>(ini, ctx, <span class="f">centroCelula</span>(ini.ultimaVista), p.velocidade * 0.8f, dt);   <span class="c">// caminho por BFS</span>
+        <span class="k">break</span>;
+    <span class="k">default</span>:                            <span class="c">// Preparando, Atacando, Recuperando, Fugindo</span>
+        TABELA_COMPORTAMENTO[<span class="k">static_cast</span>&lt;<span class="k">int</span>&gt;(ini.tipo)](ini, ctx, dt, distancia);
+}</pre>
+    <p class="note">O mesmo padrão em TABELA_CENAS (src/cenas/cena.cpp) e na ação de cada amigo (src/jogo/companheiro.cpp).</p>
+  </div>
+</section>
+
+<section class="slide" data-appendix data-title="Código: pontuação" data-section="Apêndice">
+  <div class="kicker">Apoio · src/jogo/pontuacao.h</div>
+  <h1 class="s-title">A fórmula existe numa única função</h1>
+  <div class="s-content">
+<pre class="code"><span class="c">//   bruto = 100K + 300E + 50I + 500R + 1000B + 250C + 5000V</span>
+<span class="c">//         + V·máx(0, 9000 − 2T)          bônus de vitória rápida (T em segundos)</span>
+<span class="c">//         − ⌊M/2⌋ − 1000U − ⌊T/5⌋        movimento, vidas e tempo</span>
+<span class="c">//   S = máx(0, ⌊bruto × D⌋)              D = multiplicador da dificuldade (75, 100, 150 %)</span>
+<span class="k">struct</span> <span class="f">Estatisticas</span> {
+    <span class="k">int</span> K = 0, E = 0, I = 0, R = 0, B = 0, C = 0, V = 0;   <span class="c">// abates, elites, itens, resgates, chefes, salas, vitória</span>
+    <span class="k">int</span> M = 0;          <span class="c">// movimentos: células novas pisadas</span>
+    <span class="k">int</span> U = 0;          <span class="c">// vidas utilizadas: pactos consumidos + 1 se morreu</span>
+    <span class="k">float</span> tempo = 0.0f; <span class="c">// só passos de lógica: pausa e menus não contam</span>
+};
+<span class="k">long long</span> <span class="f">calcularPontuacao</span>(<span class="k">const</span> Estatisticas&amp; s, <span class="k">int</span> multiplicadorPct);
+<span class="k">ParcelasPontuacao</span> <span class="f">detalharPontuacao</span>(<span class="k">const</span> Estatisticas&amp; s, <span class="k">int</span> multiplicadorPct);</pre>
+    <p class="note">HUD, tela de resultado, tela Pontuação do menu e tests/t_score.cpp chamam a mesma função. Recordes: src/jogo/recordes.cpp grava saves/recordes.txt.</p>
+  </div>
+</section>
+
+<section class="slide" data-appendix data-title="Comandos de demonstração" data-section="Apêndice">
+  <div class="kicker">Apoio · build/ecos_de_derry.exe</div>
+  <h1 class="s-title">Abrir qualquer ponto do jogo na hora</h1>
+  <div class="s-content">
+    <table class="tbl sm">
+      <thead><tr><th>Comando</th><th>O que mostra</th></tr></thead>
+      <tbody>
+        <tr><td class="num" style="text-align:left">--sala b7_covil --forte</td><td>O chefe final, com o Bill como chegaria ali</td></tr>
+        <tr><td class="num" style="text-align:left">--sala b3_chefe --pennywise</td><td>Direto na fase do Pennywise de um chefe</td></tr>
+        <tr><td class="num" style="text-align:left">--bioma-inicial 5 --piloto</td><td>O computador jogando a partir da Siderúrgica</td></tr>
+        <tr><td class="num" style="text-align:left">--simular 30 --dificuldade dificil</td><td>30 tentativas sem janela, com resumo em saves/</td></tr>
+        <tr><td class="num" style="text-align:left">--amigo beverly · --cena final</td><td>Escolher o companheiro · abrir uma cena da história</td></tr>
+        <tr><td class="num" style="text-align:left">--seed N</td><td>Repetir exatamente a mesma partida</td></tr>
+        <tr><td class="num" style="text-align:left">testes_regras.exe piloto</td><td>Só os testes com “piloto” no nome</td></tr>
+      </tbody>
+    </table>
+    <p class="note">F10 liga e desliga o piloto em qualquer partida. Roteiro completo em docs/COMANDOS_DEMONSTRACAO.txt.</p>
+  </div>
+</section>
+
+<section class="slide" data-appendix data-title="Ratos que evoluem" data-section="Apêndice">
+  <div class="kicker">Apoio · Versão 1.1.0</div>
+  <h1 class="s-title">O rato muda com Derry e pede outra resposta</h1>
+  <div class="s-content">
+    <div class="cast" style="grid-template-columns:repeat(6,1fr)">
+      <div class="p"><img src="assets/img/lore/rato.png" alt=""><b>Rato</b><span>Galeria: a forma comum</span></div>
+      <div class="p"><img src="assets/img/lore/rato_lodo.png" alt=""><b>Lodo</b><span>Barrens: mergulha</span></div>
+      <div class="p"><img src="assets/img/lore/rato_neibolt.png" alt=""><b>Neibolt</b><span>ninhada</span></div>
+      <div class="p"><img src="assets/img/lore/rato_ralo.png" alt=""><b>Ralo</b><span>Porões: rastro de sangue</span></div>
+      <div class="p"><img src="assets/img/lore/rato_brasa.png" alt=""><b>Brasa</b><span>Siderúrgica: estouro</span></div>
+      <div class="p it"><img src="assets/img/lore/rato_rei.png" alt=""><b>Rei dos ratos</b><span>Cisterna: guincho</span></div>
+    </div>
+    <p class="note">Mesma TipoInimigo::Rato com o campo forma: a regra nova entrou sem um tipo novo de inimigo.</p>
+  </div>
+</section>
+
+<section class="slide" data-appendix data-title="Celular: pausa e menus" data-section="Apêndice">
+  <div class="kicker">Apoio · Controle tátil</div>
+  <h1 class="s-title">Menus e pausa também por toque</h1>
+  <div class="s-content">
+    <div class="gallery g2">
+      <figure class="fig"><div class="imgbox device phone"><img src="assets/img/toque/toque_menu_667.jpg" alt="Menu inicial no celular"></div><figcaption><b>Menu inicial</b>Toque direto nos botões</figcaption></figure>
+      <figure class="fig"><div class="imgbox device phone"><img src="assets/img/toque/toque_pausa_667.jpg" alt="Menu de pausa no celular"></div><figcaption><b>Pausa</b>Continuar, inventário, ficha, salvar, abandonar e sair</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+  </div>
+</main>
+
+<!-- ============================== NAVEGAÇÃO ============================== -->
+<div class="nav-pill" id="navPill">
+  <button id="btnPrev" aria-label="Slide anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <span class="count" id="counter">01 / 24</span>
+  <button id="btnNext" aria-label="Próximo slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 18l6-6-6-6"/></svg></button>
+</div>
+<div class="progress" id="progress"></div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menu de slides">
+  <header><b>Slides</b><button class="ui-btn icon" id="btnCloseMenu" aria-label="Fechar menu">✕</button></header>
+  <nav id="drawerNav"></nav>
+  <div class="foot">Atalhos: tecla <kbd>?</kbd></div>
+</aside>
+
+<section class="overview" id="overview" aria-label="Visão geral"><div class="grid" id="overviewGrid"></div></section>
+
+
+<aside class="notes-panel" id="notesPanel" aria-label="Roteiro do apresentador">
+  <div class="notes-head">
+    <div class="timer-row">
+      <span class="clock" id="clock">00:00</span>
+      <button class="ui-btn" id="btnTimer">Iniciar</button>
+      <button class="ui-btn" id="btnTimerReset">Zerar</button>
+    </div>
+    <div class="budget" id="budget"></div>
+  </div>
+  <div class="next-wrap" id="nextBox"></div>
+  <div class="notes-body" id="notesBody"></div>
+</aside>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Imagem em tela cheia">
+  <div class="lb-top">
+    <span class="lb-cap" id="lbCap"></span>
+    <button class="ui-btn" id="lbOut" aria-label="Diminuir zoom">−</button>
+    <button class="ui-btn" id="lbReset">Ajustar</button>
+    <button class="ui-btn" id="lbIn" aria-label="Aumentar zoom">+</button>
+    <a class="ui-btn" id="lbOpen" target="_blank" rel="noopener">Abrir original</a>
+    <button class="ui-btn lb-close" id="lbClose" aria-label="Fechar imagem (Esc)">✕</button>
+  </div>
+  <div class="lb-canvas" id="lbCanvas"><img id="lbImg" alt=""></div>
+  <div class="lb-hint">Roda do mouse ou + / − para zoom · arraste para mover · duplo clique alterna zoom · Esc ou ✕ para voltar</div>
+</div>
+
+<div class="help" id="help">
+  <div class="card">
+    <h3>Atalhos</h3>
+    <table>
+      <tr><td><kbd>→</kbd> <kbd>Espaço</kbd> <kbd>PgDn</kbd></td><td>Próximo slide</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Slide anterior</td></tr>
+      <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Primeiro / último slide principal</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Ir ao sumário</td></tr>
+      <tr><td><kbd>M</kbd></td><td>Menu de slides</td></tr>
+      <tr><td><kbd>G</kbd></td><td>Visão geral</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Tela cheia</td></tr>
+      <tr><td><kbd>O</kbd></td><td>Abrir a tela do público (sincronizada)</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Iniciar ou pausar o cronômetro</td></tr>
+      <tr><td><kbd>A</kbd> + número + <kbd>Enter</kbd></td><td>Ir a um slide de apoio (ex.: A3)</td></tr>
+                        <tr><td><kbd>Esc</kbd></td><td>Fechar imagem, menu ou painel</td></tr>
+      <tr><td>Clique na figura</td><td>Abre em tela cheia com zoom</td></tr>
+    </table>
+    <p style="margin:14px 0 0;font-size:14px;color:var(--muted)">Digite um número e Enter para ir direto ao slide.</p>
+  </div>
+</div>
+
+<script src="apresentador/roteiro.js?v=20261203a"></script>
+<script src="apresentador/cola.js?v=20261203a"></script>
+<script src="assets/js/deck.js?v=20261203a"></script>
+</body>
+</html>

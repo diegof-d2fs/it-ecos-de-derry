@@ -1,9 +1,10 @@
-name: Publicar wiki
+name: Publicar wiki e apresentação
 on:
   push:
     branches: [main]
     paths:
       - 'wiki/**'
+      - 'apresentacao/**'
       - '.github/workflows/wiki.yml'
   workflow_dispatch:
 permissions:
@@ -24,10 +25,16 @@ jobs:
         uses: actions/checkout@v6
       - name: Preparar Pages
         uses: actions/configure-pages@v5
-      - name: Empacotar wiki
+      # A wiki fica na raiz do site e os slides do trabalho M3 em /apresentacao/.
+      - name: Montar o site
+        run: |
+          mkdir -p _site
+          cp -r wiki/. _site/
+          cp -r apresentacao _site/apresentacao
+      - name: Empacotar site
         uses: actions/upload-pages-artifact@v4
         with:
-          path: wiki
-      - name: Publicar wiki
+          path: _site
+      - name: Publicar site
         id: deployment
         uses: actions/deploy-pages@v4

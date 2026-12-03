@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trabalho M3 · IT: Ecos de Derry · Diego Fonseca da Silva</title>
+<meta name="description" content="Apresentação do trabalho M3 de Algoritmos e Programação II (UNIVALI): IT: Ecos de Derry, um roguelike de ação em pixel art escrito do zero em C++17.">
+<meta property="og:title" content="Trabalho M3 · IT: Ecos de Derry">
+<meta property="og:description" content="Roguelike de ação em pixel art, em C++17 puro, no Windows e no navegador.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="assets/img/univali-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Public+Sans:wght@500;600;650;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/deck.css?v=20261203a">
+</head>
+<body data-mode="audience">
+
+<!-- ============================== BARRA SUPERIOR ============================== -->
+<header class="ui-bar" id="uiBar">
+  <button class="ui-btn" id="btnMenu" aria-label="Abrir menu de slides" title="Menu (M)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="lbl">Menu</span>
+  </button>
+  <div class="brand">
+    <div><b>Trabalho M3 · IT: Ecos de Derry</b><small>Diego Fonseca da Silva · UNIVALI · Algoritmos e Programação II</small></div>
+  </div>
+  <button class="ui-btn" id="btnGrid" aria-pressed="false" title="Visão geral (G)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span class="lbl">Visão geral</span>
+  </button>
+  <span class="ui-sep"></span>
+  <button class="ui-btn icon hide-sm" id="btnPrint" title="Imprimir ou salvar em PDF">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+  </button>
+  <button class="ui-btn icon" id="btnHelp" title="Atalhos (?)">?</button>
+  <button class="ui-btn" id="btnFull" title="Tela cheia (F)" style="background:var(--navy);color:#fff;border-color:var(--navy)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span class="lbl">Apresentar</span>
+  </button>
+</header>
+
+<!-- ============================== PALCO ============================== -->
+<main class="stage" id="stage">
+  <div class="viewport" id="viewport">
+
+<!-- =====================================================================
+     01 · CAPA
+     ===================================================================== -->
+<section class="slide" data-bare data-title="Capa" data-section="Abertura">
+  <div class="cover game">
+    <div class="top">
+      <div class="logo"><img src="assets/img/univali-logo.png" alt="Logotipo da UNIVALI"></div>
+      <div class="inst">Universidade do Vale do Itajaí<br>Escola Politécnica · Ciência da Computação</div>
+    </div>
+    <div class="label">Algoritmos e Programação II · Trabalho M3 · Roguelike</div>
+    <h1>IT: <em>Ecos de Derry</em></h1>
+    <h2>Um roguelike de ação em pixel art, escrito do zero em C++17, no Windows e no navegador</h2>
+    <div class="people">
+      <div><span>Acadêmico</span><strong>Diego Fonseca da Silva</strong></div>
+      <div><span>Disciplina</span><strong>Algoritmos e Programação II</strong></div>
+      <div><span>Local e data</span><strong>Itajaí (SC), dezembro de 2026</strong></div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     02 · SUMÁRIO (clicável)
+     ===================================================================== -->
+<section class="slide" data-title="Sumário" data-section="Abertura" data-toc>
+  <div class="kicker">Sumário</div>
+  <h1 class="s-title">Roteiro da apresentação</h1>
+  <div class="s-content" style="justify-content:flex-start">
+    <div class="toc c5" id="tocGrid"><!-- preenchido pelo deck.js --></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     03 · O QUE É O JOGO
+     ===================================================================== -->
+<section class="slide" data-title="O que é o jogo" data-section="Jogo">
+  <div class="kicker">O jogo</div>
+  <h1 class="s-title">Um roguelike de ação nos esgotos de Derry</h1>
+  <div class="s-content">
+    <div class="row grow">
+      <ul class="points" style="flex:1">
+        <li><span class="i">01</span><div><h3>Roguelike de verdade</h3><p>Cada descida é sorteada e a morte recomeça a tentativa. O que fica mora no Clube dos Perdedores.</p></div></li>
+        <li><span class="i">02</span><div><h3>Ação em tempo real</h3><p>Combate rápido, inspirado em Hades, com todo golpe forte anunciado no chão antes de acontecer.</p></div></li>
+        <li><span class="i">03</span><div><h3>Feito do zero</h3><p>C++17 sem engine, pixel art, trilha sonora e história contada em cenas ilustradas.</p></div></li>
+      </ul>
+      <figure class="fig dark" style="flex:1.25">
+        <div class="imgbox"><img src="assets/img/jogo/menu.png" alt="Menu inicial do jogo com Novo jogo, Carregar jogo, Assistir o computador jogar, Como jogar e Recordes"></div>
+        <figcaption><b>Menu inicial</b> · versão 1.2.1, com como jogar, itens, pontuação e recordes</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     04 · LORE
+     ===================================================================== -->
+<section class="slide" data-title="A história" data-section="Jogo">
+  <div class="kicker">Lore · Derry, Maine, 1989</div>
+  <h1 class="s-title">Bill desce aos esgotos para trazer os amigos de volta</h1>
+  <div class="s-content" style="gap:28px;margin-top:28px">
+    <div class="row" style="flex:1;min-height:0;gap:40px">
+      <div class="col" style="flex:1.05;justify-content:center;gap:22px">
+        <div class="statement"><p>Georgie sumiu atrás de um barquinho de papel. Um ano depois, uma voz chama cada Perdedor para a escuridão, e cada um fica preso pelo próprio medo.</p></div>
+        <p class="note">Bill abre o alçapão do Clube e desce. A cada medo vencido, um amigo volta, e a Coisa volta mais forte.</p>
+      </div>
+      <figure class="fig photo" style="flex:1">
+        <div class="imgbox"><img src="assets/img/jogo/historia.png" alt="Cena da abertura: Georgie de capa amarela corre atrás do barquinho de papel na chuva"></div>
+        <figcaption><b>Abertura</b> · o barquinho de papel de Georgie, em cena ilustrada</figcaption>
+      </figure>
+    </div>
+    <div class="cast">
+      <div class="p hl"><img src="assets/img/lore/retrato_bill.png" alt="Retrato de Bill"><b>Bill</b><span>quem joga</span></div>
+      <div class="p"><img src="assets/img/lore/retrato_ben.png" alt="Retrato de Ben"><b>Ben</b><span>a Múmia</span></div>
+      <div class="p"><img src="assets/img/lore/retrato_stan.png" alt="Retrato de Stan"><b>Stan</b><span>o Afogado</span></div>
+      <div class="p"><img src="assets/img/lore/retrato_eddie.png" alt="Retrato de Eddie"><b>Eddie</b><span>o Leproso</span></div>
+      <div class="p"><img src="assets/img/lore/retrato_beverly.png" alt="Retrato de Beverly"><b>Beverly</b><span>o Ralo de Sangue</span></div>
+      <div class="p"><img src="assets/img/lore/retrato_mike.png" alt="Retrato de Mike"><b>Mike</b><span>o Pássaro das Cinzas</span></div>
+      <div class="p"><img src="assets/img/lore/retrato_richie.png" alt="Retrato de Richie"><b>Richie</b><span>o Lobisomem</span></div>
+      <div class="p it"><img src="assets/img/lore/retrato_pennywise.png" alt="Retrato de Pennywise"><b>Pennywise</b><span>a Coisa</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     05 · BIOMAS
+     ===================================================================== -->
+<section class="slide" data-title="Os sete lugares de Derry" data-section="Jogo">
+  <div class="kicker">Mundo · Sete biomas e a base</div>
+  <h1 class="s-title">Do bueiro ao Covil, cada lugar com o seu medo</h1>
+  <div class="s-content" style="margin-top:28px;justify-content:flex-start">
+    <div class="gallery g4">
+      <figure class="fig photo"><div class="imgbox"><img src="assets/img/biomas/cartao_clube.jpg" alt="Cartão do Clube dos Perdedores"></div><figcaption><b>Clube dos Perdedores</b>Base, Mural de talentos e alçapão</figcaption></figure>
+      <figure class="fig photo"><div class="imgbox"><img src="assets/img/biomas/cartao_galeria.jpg" alt="Cartão da Galeria pluvial"></div><figcaption><b>1 · Galeria pluvial</b>Ben e a Múmia</figcaption></figure>
+      <figure class="fig photo"><div class="imgbox"><img src="assets/img/biomas/cartao_barrens.jpg" alt="Cartão dos Barrens"></div><figcaption><b>2 · Os Barrens</b>Stan e o Afogado</figcaption></figure>
+      <figure class="fig photo"><div class="imgbox"><img src="assets/img/biomas/cartao_neibolt.jpg" alt="Cartão da Casa da Rua Neibolt"></div><figcaption><b>3 · Rua Neibolt</b>Eddie e o Leproso</figcaption></figure>
+      <figure class="fig photo"><div class="imgbox"><img src="assets/img/biomas/cartao_poroes.jpg" alt="Cartão dos Porões inundados"></div><figcaption><b>4 · Porões inundados</b>Beverly e o Ralo de Sangue</figcaption></figure>
+      <figure class="fig photo"><div class="imgbox"><img src="assets/img/biomas/cartao_siderurgica.jpg" alt="Cartão da Siderúrgica Kitchener"></div><figcaption><b>5 · Siderúrgica Kitchener</b>Mike e o Pássaro das Cinzas</figcaption></figure>
+      <figure class="fig photo"><div class="imgbox"><img src="assets/img/biomas/cartao_cisterna.jpg" alt="Cartão da Cisterna das vozes"></div><figcaption><b>6 · Cisterna das vozes</b>Richie e o Lobisomem</figcaption></figure>
+      <figure class="fig photo"><div class="imgbox"><img src="assets/img/biomas/cartao_covil.jpg" alt="Cartão do Covil"></div><figcaption><b>7 · O Covil</b>Pennywise IV, o palhaço-aranha</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     06 · CHEFES
+     ===================================================================== -->
+<section class="slide" data-title="Medos e Pennywise" data-section="Jogo">
+  <div class="kicker">Chefes · Duas fases cada</div>
+  <h1 class="s-title">Cada medo esconde um Pennywise diferente</h1>
+  <div class="s-content" style="margin-top:26px;gap:28px">
+    <div class="gallery g2" style="padding:0 120px">
+      <figure class="fig dark">
+        <div class="imgbox"><img src="assets/img/jogo/pennywise_iii.png" alt="Luta contra o Pennywise III, o carbonizado, com labaredas no chão"></div>
+        <figcaption><b>Pennywise III, o carbonizado</b>Sai do Pássaro das Cinzas, na Siderúrgica</figcaption>
+      </figure>
+      <figure class="fig dark">
+        <div class="imgbox"><img src="assets/img/jogo/palhaco_aranha.png" alt="Luta contra o Pennywise IV, o palhaço-aranha, no Covil"></div>
+        <figcaption><b>Pennywise IV, o palhaço-aranha</b>O chefe final, no Covil</figcaption>
+      </figure>
+    </div>
+    <div class="flow" style="grid-template-columns:repeat(3,1fr)">
+      <div class="st"><span class="n">Fase 1</span><p>O medo do amigo: Múmia, Afogado, Leproso, Ralo de Sangue, Pássaro das Cinzas, Lobisomem</p></div>
+      <div class="st"><span class="n">Fase 2 · 50% da vida</span><p>O Pennywise sai de dentro do medo, mais forte a cada bioma</p></div>
+      <div class="st"><span class="n">Covil</span><p>Gira 360°, prende com teia, salta e apaga a luz. Todo golpe é anunciado no chão</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     07 · COMBATE E EXPLORAÇÃO
+     ===================================================================== -->
+<section class="slide" data-title="Combate e exploração" data-section="Funcionalidades">
+  <div class="kicker">Funcionalidades · Combate e exploração</div>
+  <h1 class="s-title">Lutar no escuro, com a lanterna como aliada</h1>
+  <div class="s-content">
+    <div class="row grow">
+      <figure class="fig dark" style="flex:1.3">
+        <div class="imgbox"><img src="assets/img/jogo/combate_amigo.png" alt="Combate em sala escura, com a luz da lanterna em volta de Bill e Mike ao lado"></div>
+        <figcaption><b>Combate</b> · a sala começa escura e a lanterna abre a visão</figcaption>
+      </figure>
+      <div class="col" style="flex:1;justify-content:center">
+        <ul class="list">
+          <li><span class="b">1</span><p><strong>Movimento em 8 direções</strong>, combo de 3 golpes, especial em círculo, clarão que atordoa e dash</p></li>
+          <li><span class="b">2</span><p><strong>O mapa se revela</strong> conforme a luz alcança; o que já foi visto fica na penumbra</p></li>
+          <li><span class="b">3</span><p><strong>Inimigos com IA própria</strong>: vagam, perseguem, procuram e não atravessam paredes</p></li>
+          <li><span class="b amber">4</span><p><strong>Cenário vivo</strong>: armadilhas ferem os dois lados, caixas quebram e paredes racham</p></li>
+        </ul>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:auto">
+          <button class="pill-btn" data-zoom="assets/img/jogo/mapa_derry.jpg" data-caption="Mapa de Derry desenhado pelos Perdedores, com o caminho já percorrido (tecla M)">Ver o mapa de Derry</button>
+          <button class="pill-btn" data-zoom="assets/img/jogo/como_jogar.png" data-caption="Como jogar, ilustrado, no menu do jogo">Ver o Como jogar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     08 · EVOLUÇÃO DO PERSONAGEM
+     ===================================================================== -->
+<section class="slide" data-title="O personagem evolui" data-section="Funcionalidades">
+  <div class="kicker">Funcionalidades · Experiência e atributos</div>
+  <h1 class="s-title">Bill fica mais forte dentro e fora de cada tentativa</h1>
+  <div class="s-content">
+    <div class="row grow">
+      <div class="col compact" style="flex:.8">
+        <div class="metric"><div class="num">10</div><div class="lbl">níveis por experiência</div><div class="sub">inimigos, elites, chefes e resgates</div></div>
+        <div class="metric"><div class="num">4</div><div class="lbl">atributos de 1 a 9</div><div class="sub">Força, Foco, Agilidade e Coragem</div></div>
+        <div class="metric amber"><div class="num">2</div><div class="lbl">pontos a cada nível</div><div class="sub">distribuídos na hora ou guardados</div></div>
+      </div>
+      <div class="col" style="flex:1.2;justify-content:center">
+        <table class="tbl sm">
+          <thead><tr><th>Valor no combate</th><th>Fórmula</th></tr></thead>
+          <tbody>
+            <tr><th>Dano</th><td class="num" style="text-align:left">6 + 2·Força + arma + 3·melhorias</td></tr>
+            <tr><th>Vida máxima</th><td class="num" style="text-align:left">40 + 6·Coragem</td></tr>
+            <tr><th>Armadura</th><td class="num" style="text-align:left">Coragem/2 + escudo</td></tr>
+            <tr><th>Acerto</th><td class="num" style="text-align:left">80 + 3·Foco − 2·Agilidade do alvo</td></tr>
+            <tr><th>Esquiva</th><td class="num" style="text-align:left">mín(30, 2 + 3·Agilidade) %</td></tr>
+            <tr><th>Velocidade</th><td class="num" style="text-align:left">120 + 8·Agilidade</td></tr>
+          </tbody>
+        </table>
+        <div class="callout"><p>Entre tentativas, as Lembranças compram talentos para sempre no Mural do Clube.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     09 · ITENS
+     ===================================================================== -->
+<section class="slide" data-title="Itens" data-section="Funcionalidades">
+  <div class="kicker">Funcionalidades · Itens</div>
+  <h1 class="s-title">Quatorze itens, e cada um aparece no Bill ou na tela</h1>
+  <div class="s-content" style="gap:30px">
+    <div class="items">
+      <div class="it"><img src="assets/img/itens/item_kit.png" alt=""><span>Kit de primeiros socorros</span></div>
+      <div class="it"><img src="assets/img/itens/item_bateria.png" alt=""><span>Bateria da lanterna</span></div>
+      <div class="it"><img src="assets/img/itens/item_coragem.png" alt=""><span>Ficha de coragem</span></div>
+      <div class="it"><img src="assets/img/itens/item_escudo.png" alt=""><span>Escudo</span></div>
+      <div class="it"><img src="assets/img/itens/item_melhoria.png" alt=""><span>Melhoria de arma</span></div>
+      <div class="it"><img src="assets/img/itens/item_chave_ferro.png" alt=""><span>Chave enferrujada</span></div>
+      <div class="it"><img src="assets/img/itens/item_chave_latao.png" alt=""><span>Chave do Medo</span></div>
+      <div class="it"><img src="assets/img/itens/item_manivela.png" alt=""><span>Manivela</span></div>
+      <div class="it"><img src="assets/img/itens/item_moeda.png" alt=""><span>Moeda da loja</span></div>
+      <div class="it"><img src="assets/img/itens/item_pacto.png" alt=""><span>Pacto de Sangue</span></div>
+    </div>
+    <div class="cards c3 tight">
+      <div class="card"><span class="idx">No personagem</span><h3>O visual muda</h3><p>Escudo no braço, pregos no taco, aura da coragem e rastro azul do tônico.</p></div>
+      <div class="card"><span class="idx">Na interface</span><h3>Tudo à vista</h3><p>Faixa de itens com contador, aviso “+item” e inventário com cinco abas.</p></div>
+      <div class="card navy"><span class="idx">Em disputa</span><h3>Inimigos interferem</h3><p>O rato ladrão foge com itens, as brasas queimam o chão e a Sombra esmaga caixas.</p></div>
+    </div>
+    <p class="note">Também há o Tônico do Eddie, os Óculos do Richie, o Barquinho de papel e a Lembrancinha, guardada no Clube.</p>
+  </div>
+</section>
+
+<!-- =====================================================================
+     10 · COMPANHEIROS
+     ===================================================================== -->
+<section class="slide" data-title="Os amigos lutam junto" data-section="Funcionalidades">
+  <div class="kicker">Funcionalidades · Companheiro</div>
+  <h1 class="s-title">Os amigos lutam junto, sem vencer no lugar de quem joga</h1>
+  <div class="s-content">
+    <div class="row grow">
+      <figure class="fig dark" style="flex:1.15">
+        <div class="imgbox"><img src="assets/img/jogo/cap_b5_c02.jpg" alt="Beverly ao lado de Bill numa sala da Siderúrgica com esteiras"></div>
+        <figcaption><b>Beverly</b> · Pontaria, Estilingue de prata e Labareda</figcaption>
+      </figure>
+      <div class="col" style="flex:1;justify-content:center">
+        <table class="tbl sm">
+          <thead><tr><th>Amigo</th><th>Arma</th><th>Poder</th></tr></thead>
+          <tbody>
+            <tr><th>Mike</th><td>Cutelo do açougue</td><td>Pistola de abate</td></tr>
+            <tr><th>Ben</th><td>Martelo de carpinteiro</td><td>Desabamento da ponte</td></tr>
+            <tr><th>Stan</th><td>Machadinha de escoteiro</td><td>Revoada</td></tr>
+            <tr><th>Eddie</th><td>Estaca de cerca</td><td>Ácido do inalador</td></tr>
+            <tr><th>Beverly</th><td>Estilingue de prata</td><td>Labareda</td></tr>
+            <tr><th>Richie</th><td>Fichas do fliperama</td><td>As Vozes</td></tr>
+          </tbody>
+        </table>
+        <p class="note">Só agem com dois ou mais inimigos na tela, um golpe a cada 3 s, e diante do Pennywise sentem medo, menos no Covil.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     11 · ALEATORIEDADE E DIFICULDADE
+     ===================================================================== -->
+<section class="slide" data-title="Cada tentativa é diferente" data-section="Funcionalidades">
+  <div class="kicker">Funcionalidades · Sorteio e dificuldade</div>
+  <h1 class="s-title">A dificuldade muda as chances, não só os números</h1>
+  <div class="s-content">
+    <div class="row grow">
+      <div class="col" style="flex:1;justify-content:center">
+        <ul class="list">
+          <li><span class="b">1</span><p><strong>Caminho sorteado</strong> entre 92 salas desenhadas à mão, encadeadas pelo gerador</p></li>
+          <li><span class="b">2</span><p><strong>Ondas, elites, itens, portas e loja</strong> sorteados a cada tentativa</p></li>
+          <li><span class="b">3</span><p><strong>Segredos</strong>: parede rachada com sala secreta, Festa dos Balões e Lembrancinhas</p></li>
+          <li><span class="b amber">4</span><p><strong>Mesma semente, mesma partida</strong>: um bug pode ser repetido à vontade</p></li>
+        </ul>
+      </div>
+      <div class="col" style="flex:1.1;justify-content:center">
+        <table class="tbl sm">
+          <thead><tr><th>Chance ou peso</th><th class="c">Fácil</th><th class="c">Normal</th><th class="c">Difícil</th></tr></thead>
+          <tbody>
+            <tr><th>Inimigos por onda</th><td class="num c">75%</td><td class="num c">100%</td><td class="num c">130%</td></tr>
+            <tr><th>Elite por sala</th><td class="num c">0%</td><td class="num c">10%</td><td class="num c">25%</td></tr>
+            <tr><th>Item ao derrotar</th><td class="num c">22%</td><td class="num c">15%</td><td class="num c">10%</td></tr>
+            <tr><th>Rato rouba item</th><td class="num c">25%</td><td class="num c">50%</td><td class="num c">80%</td></tr>
+            <tr><th>Armadilhas extras ativas</th><td class="num c">30%</td><td class="num c">60%</td><td class="num c">100%</td></tr>
+            <tr><th>Sala secreta no bioma</th><td class="num c">80%</td><td class="num c">60%</td><td class="num c">45%</td></tr>
+            <tr class="chosen"><th>Multiplicador de pontos</th><td class="num c">0,75×</td><td class="num c">1×</td><td class="num c">1,5×</td></tr>
+          </tbody>
+        </table>
+        <p class="note">A tabela fica num arquivo de texto e muda sem recompilar o jogo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     12 · TEMPO, PONTUAÇÃO E RECORDES
+     ===================================================================== -->
+<section class="slide" data-title="Tempo, pontuação e recordes" data-section="Funcionalidades">
+  <div class="kicker">Funcionalidades · Pontuação</div>
+  <h1 class="s-title">O tempo corre na tela e pesa na pontuação</h1>
+  <div class="s-content" style="gap:30px">
+<pre class="formula"><span class="k">bruto</span> = 100·inimigos + 300·elites + 50·itens + 500·resgates + 1000·chefes
+      + 250·salas + 5000·vitória + bônus de vitória rápida
+      <span class="neg">− movimentos/2 − 1000·vidas usadas − segundos/5</span>
+<span class="k">pontos</span> = bruto × multiplicador da dificuldade</pre>
+    <div class="cards c3 tight">
+      <div class="card"><span class="idx">Cronômetro</span><h3>Só o tempo de jogo</h3><p>Sempre no HUD; pausa e menus não contam. Pausa com Esc, Start ou o botão na tela.</p></div>
+      <div class="card"><span class="idx">Recordes</span><h3>Gravados em arquivo</h3><p>Do maior para o menor, com filtro entre jogador e computador, a cada chefe e no fim.</p></div>
+      <div class="card navy"><span class="idx">Memory card</span><h3>15 blocos de save</h3><p>Saves antigos continuam do mesmo ponto quando sai uma versão nova.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     13 · PILOTO AUTOMÁTICO
+     ===================================================================== -->
+<section class="slide" data-title="O computador joga sozinho" data-section="Funcionalidades">
+  <div class="kicker">Funcionalidades · Piloto automático</div>
+  <h1 class="s-title">O computador joga sozinho, e vence o jogo inteiro</h1>
+  <div class="s-content">
+    <div class="row grow">
+      <figure class="fig dark" style="flex:1.25">
+        <div class="imgbox"><img src="assets/img/jogo/cap_b2_c03.jpg" alt="Partida nos Barrens com o aviso Computador jogando no topo da tela"></div>
+        <figcaption><b>Computador jogando</b> · liga e desliga a qualquer momento (F10) ou pelo menu</figcaption>
+      </figure>
+      <div class="col" style="flex:1;justify-content:center;gap:26px">
+        <div class="cards c3" style="gap:20px">
+          <div class="metric"><div class="num" style="font-size:60px">30<small>/30</small></div><div class="lbl">Fácil</div></div>
+          <div class="metric"><div class="num" style="font-size:60px">30<small>/30</small></div><div class="lbl">Normal</div></div>
+          <div class="metric amber"><div class="num" style="font-size:60px">28<small>/30</small></div><div class="lbl">Difícil</div></div>
+        </div>
+        <p class="note" style="margin-top:-8px">Tentativas inteiras vencidas, do prólogo ao Covil, na simulação de 30 por dificuldade.</p>
+        <ul class="list">
+          <li><span class="b">1</span><p><strong>Os mesmos comandos</strong> de quem joga: mover, atacar, dash, kit, loja</p></li>
+          <li><span class="b">2</span><p><strong>Só vê o que está na tela</strong>: desvia dos avisos, cura e sobe atributos</p></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     14 · TECNOLOGIAS
+     ===================================================================== -->
+<section class="slide" data-title="Tecnologias" data-section="Tecnologia">
+  <div class="kicker">Tecnologias</div>
+  <h1 class="s-title">Um jogo inteiro sem engine, com o mesmo código em dois mundos</h1>
+  <div class="s-content">
+    <div class="cards c4 tight tech">
+      <div class="src-card"><span class="type">Linguagem</span><h3>C++17</h3><p>Structs e funções livres, sem herança. Cerca de 23 mil linhas.</p></div>
+      <div class="src-card"><span class="type">Windows</span><h3>Win32 e GDI</h3><p>Janela própria, buffer em memória e áudio pelo waveOut.</p></div>
+      <div class="src-card"><span class="type">Controles</span><h3>XInput e SDL2</h3><p>Xbox, 8BitDo e Switch Pro, com as letras certas na tela.</p></div>
+      <div class="src-card"><span class="type">Build</span><h3>CMake e MinGW</h3><p>Executável estático que roda em qualquer Windows.</p></div>
+      <div class="src-card"><span class="type">Web</span><h3>Emscripten</h3><p>O mesmo C++ em WebAssembly, com canvas, Gamepad API e Web Audio.</p></div>
+      <div class="src-card"><span class="type">Nuvem</span><h3>AWS</h3><p>S3, CloudFront, Cognito, API Gateway e Lambda em Python.</p></div>
+      <div class="src-card"><span class="type">Arte</span><h3>Gemini e Codex</h3><p>Pixel art por prompts versionados, exportada por scripts Python.</p></div>
+      <div class="src-card"><span class="type">Qualidade</span><h3>Testes e CDP</h3><p>Suíte própria em C++ e navegador sem janela para a web.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     15 · ARQUITETURA DO CÓDIGO
+     ===================================================================== -->
+<section class="slide" data-title="Arquitetura do código" data-section="Tecnologia">
+  <div class="kicker">Arquitetura do código</div>
+  <h1 class="s-title">As regras do jogo não conhecem o Windows</h1>
+  <div class="s-content">
+    <div class="row grow">
+      <div class="layers" style="flex:1.05;justify-content:center">
+        <div class="layer plat">
+          <div class="ttl">Plataforma · troca entre .exe e web</div>
+          <div class="mods"><span>render</span><span>plataforma</span><span>cenas</span><span>main</span><span>main_web</span></div>
+        </div>
+        <div class="down">usa</div>
+        <div class="layer rules">
+          <div class="ttl">Biblioteca “regras”</div>
+          <div class="sub">Sem nenhum cabeçalho do Windows: o CMake falha se alguém incluir.</div>
+          <div class="mods"><span>core</span><span>mundo</span><span>entidades</span><span>combate</span><span>jogo</span></div>
+        </div>
+      </div>
+      <div class="col" style="flex:1;justify-content:center">
+        <ul class="list">
+          <li><span class="b">1</span><p><strong>Structs para o mundo</strong>: Jogador, Inimigo, Golpe, Atributos, Inventário</p></li>
+          <li><span class="b">2</span><p><strong>Tabelas de ponteiros para função</strong>: uma IA por inimigo, uma ação por amigo, uma cena por tela</p></li>
+          <li><span class="b">3</span><p><strong>Parâmetros claros</strong>: leitura por const&amp;, alteração por &amp;, nullptr quando não existe</p></li>
+          <li><span class="b amber">4</span><p><strong>Funções puras com teste</strong>: pontuação, atributos, aparência e mapa</p></li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout"><p>A versão web e o controle por toque entraram sem reescrever as regras do jogo.</p></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     16 · ALGORITMOS
+     ===================================================================== -->
+<section class="slide" data-title="Algoritmos" data-section="Tecnologia">
+  <div class="kicker">Algoritmos</div>
+  <h1 class="s-title">Algoritmos clássicos por trás de cada sala</h1>
+  <div class="s-content">
+    <div class="cards c3">
+      <div class="card"><span class="idx">Visão</span><h3>Shadowcasting simétrico</h3><p>A lanterna ilumina 6 células; paredes e portas fazem sombra.</p></div>
+      <div class="card"><span class="idx">Caminhos</span><h3>Busca em largura (BFS)</h3><p>Inimigos e amigos contornam paredes; recalcula só quando o alvo muda.</p></div>
+      <div class="card"><span class="idx">Inteligência</span><h3>Máquina de estados</h3><p>Vagando, perseguindo, buscando, atacando e fugindo.</p></div>
+      <div class="card"><span class="idx">Sorteio</span><h3>Gerador com semente</h3><p>Salas, ondas e itens reproduzíveis: a mesma semente repete a partida.</p></div>
+      <div class="card"><span class="idx">Imagem</span><h3>Render por software</h3><p>Canvas de 640×360 com sprites, giro, tinta e luz; terreno em cache.</p></div>
+      <div class="card navy"><span class="idx">Som</span><h3>Mixer próprio</h3><p>8 vozes e ambiente, transição entre músicas e sons iguais agrupados.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     17 · MÉTODOS
+     ===================================================================== -->
+<section class="slide" data-title="Métodos de trabalho" data-section="Tecnologia">
+  <div class="kicker">Métodos</div>
+  <h1 class="s-title">Planejar, construir por etapas e provar com testes</h1>
+  <div class="s-content">
+    <div class="flow">
+      <div class="st"><span class="n">1</span><h3>Planejar</h3><p>PRD e SDD ligam cada regra ao código e ao teste</p></div>
+      <div class="st"><span class="n">2</span><h3>Construir</h3><p>Etapas pequenas, sempre jogáveis, com diário de decisões</p></div>
+      <div class="st"><span class="n">3</span><h3>Testar</h3><p>Testes sem abrir janela e o piloto em cada sala real</p></div>
+      <div class="st"><span class="n">4</span><h3>Publicar</h3><p>Versão numerada, notas, tag no git e volta à anterior</p></div>
+    </div>
+    <div class="cards c4">
+      <div class="metric"><div class="num">354</div><div class="lbl">testes automatizados</div><div class="sub">cerca de 288 mil verificações</div></div>
+      <div class="metric"><div class="num">9 <small>mil</small></div><div class="lbl">linhas de teste</div><div class="sub">para 23 mil linhas de jogo</div></div>
+      <div class="metric"><div class="num">238</div><div class="lbl">aprendizados registrados</div><div class="sub">o que deu certo e errado</div></div>
+      <div class="metric amber"><div class="num">4</div><div class="lbl">versões publicadas</div><div class="sub">de 1.0.0 a 1.2.1</div></div>
+    </div>
+    <p class="note">Programação assistida por IA (Claude e Codex), com cada entrega revisada, testada e aprovada antes de entrar.</p>
+  </div>
+</section>
+
+<!-- =====================================================================
+     18 · ARQUITETURA AWS
+     ===================================================================== -->
+<section class="slide" data-title="Arquitetura na AWS" data-section="Plataformas">
+  <div class="kicker">Nuvem · Arquitetura na AWS</div>
+  <h1 class="s-title">Site estático na CDN e backend sem servidor ligado</h1>
+  <div class="s-content">
+    <div class="row grow">
+      <figure class="fig" style="flex:1.45">
+        <div class="imgbox"><img src="assets/img/jogo/arquitetura_aws.svg" alt="Arquitetura da versão web na AWS: navegador, Route 53, CloudFront, S3, Cognito, API Gateway, Lambda e S3 dos saves"></div>
+        <figcaption><b>Arquitetura</b> · região us-east-1, infraestrutura como código</figcaption>
+      </figure>
+      <div class="col" style="flex:1;justify-content:center">
+        <ul class="list">
+          <li><span class="b">1</span><p><strong>S3 e CloudFront</strong>: o jogo inteiro roda no navegador, com cache e HTTPS</p></li>
+          <li><span class="b">2</span><p><strong>Cognito</strong>: conta opcional, e-mail confirmado e login OAuth com PKCE</p></li>
+          <li><span class="b">3</span><p><strong>API Gateway e Lambda</strong>: memory card, ranking e feedback</p></li>
+          <li><span class="b">4</span><p><strong>S3 privado</strong>: um cartão por conta, com aviso se outro aparelho salvou antes</p></li>
+          <li><span class="b amber">5</span><p><strong>CloudWatch, SNS e Budgets</strong>: alarmes e orçamento por etiqueta</p></li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">Cada versão fica na sua pasta no S3; voltar à anterior leva poucos minutos.</p>
+  </div>
+</section>
+
+<!-- =====================================================================
+     19 · CONTROLE TÁTIL
+     ===================================================================== -->
+<section class="slide" data-title="Controle tátil" data-section="Plataformas">
+  <div class="kicker">Dispositivos · Controle tátil</div>
+  <h1 class="s-title">No celular, um controle desenhado na tela</h1>
+  <div class="s-content">
+    <div class="row grow" style="align-items:center">
+      <div class="col" style="flex:1.35;gap:18px">
+        <figure class="fig">
+          <div class="imgbox device phone"><img src="assets/img/toque/toque_analogico_e_X_667.jpg" alt="Jogo no celular deitado, com analógico à esquerda e os botões A, B, X, Y, LB e RB à direita"></div>
+          <figcaption><b>Na partida</b> · analógico e botões no estilo do controle do Xbox</figcaption>
+        </figure>
+      </div>
+      <div class="col" style="flex:1;justify-content:center">
+        <ul class="list">
+          <li><span class="b">1</span><p><strong>Menus por toque direto</strong>, do menu inicial ao memory card</p></li>
+          <li><span class="b">2</span><p><strong>× esconde os botões</strong> e mantém o analógico; com controle físico, o virtual some</p></li>
+          <li><span class="b">3</span><p><strong>Tela cheia</strong> no Android e app pela Tela de Início no iPhone</p></li>
+          <li><span class="b amber">4</span><p><strong>Ajuda que se adapta</strong>: tecla, botão ou toque, conforme o aparelho</p></li>
+        </ul>
+        <button class="pill-btn" style="align-self:flex-start" data-zoom="assets/img/toque/toque_menu_667.jpg" data-caption="Menu inicial no celular, com toque direto nos botões">Ver o menu no celular</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     20 · DISPOSITIVOS
+     ===================================================================== -->
+<section class="slide" data-title="Disponível em vários dispositivos" data-section="Plataformas">
+  <div class="kicker">Dispositivos · Disponibilidade</div>
+  <h1 class="s-title">Um só código, do Windows ao iPhone</h1>
+  <div class="s-content">
+    <div class="row grow" style="align-items:center">
+      <div class="cards c2 tight" style="flex:1.2">
+        <div class="card"><span class="idx">Windows</span><h3>Executável .exe</h3><p>Teclado ou controle, tela cheia, sem instalar nada.</p></div>
+        <div class="card"><span class="idx">Navegador do PC</span><h3>ecosdederry.click</h3><p>Mesmo jogo em WebAssembly, com teclado ou controle.</p></div>
+        <div class="card"><span class="idx">Android</span><h3>Celular e tablet</h3><p>Controle na tela e tela cheia no primeiro toque.</p></div>
+        <div class="card navy"><span class="idx">iPhone e iPad</span><h3>Safari ou Chrome</h3><p>Cabe na área visível e vira app pela Tela de Início.</p></div>
+      </div>
+      <div class="col" style="flex:1;gap:18px">
+        <figure class="fig">
+          <div class="imgbox device tablet"><img src="assets/img/toque/toque_ipad.jpg" alt="Jogo num iPad com o controle na tela"></div>
+          <figcaption><b>iPad</b> · botões ajustados ao tamanho da tela</figcaption>
+        </figure>
+        <p class="note">Com conta, o memory card segue o jogador entre o PC e o celular.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     21 · ACESSOS
+     ===================================================================== -->
+<section class="slide" data-title="O jogo no ar" data-section="Plataformas">
+  <div class="kicker">Resultados · Uso real</div>
+  <h1 class="s-title">No ar desde 24 de novembro, com jogadores de verdade</h1>
+  <p class="s-lead">Leitura da AWS em 03/12/2026: CloudFront, Cognito e Lambda.</p>
+  <div class="s-content" style="margin-top:26px">
+    <div class="row grow">
+      <div class="chart" style="flex:1.3">
+        <h3>Requisições por dia ao site</h3>
+        <div class="unit">CloudFront, dias em UTC · 03/12 parcial</div>
+        <div class="bars" role="img" aria-label="Requisições por dia de 24/11 a 03/12: 1.147, 3.391, 1.662, 1.225, 738, 920, 887, 2.398, 466 e 395">
+          <div class="b" tabindex="0" style="height:33.8%"><span class="v">1.147</span></div>
+          <div class="b" tabindex="0" style="height:100%"><span class="v on">3.391</span></div>
+          <div class="b" tabindex="0" style="height:49%"><span class="v">1.662</span></div>
+          <div class="b" tabindex="0" style="height:36.1%"><span class="v">1.225</span></div>
+          <div class="b" tabindex="0" style="height:21.8%"><span class="v">738</span></div>
+          <div class="b" tabindex="0" style="height:27.1%"><span class="v">920</span></div>
+          <div class="b" tabindex="0" style="height:26.2%"><span class="v">887</span></div>
+          <div class="b" tabindex="0" style="height:70.7%"><span class="v on">2.398</span></div>
+          <div class="b" tabindex="0" style="height:13.7%"><span class="v">466</span></div>
+          <div class="b part" tabindex="0" style="height:11.6%"><span class="v">395</span></div>
+        </div>
+        <div class="bars-x"><span>24/11</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>01/12</span><span>02</span><span>03</span></div>
+      </div>
+      <div class="cards c2" style="flex:1;align-content:center;gap:26px 32px">
+        <div class="metric"><div class="num">13,2 <small>mil</small></div><div class="lbl">requisições</div></div>
+        <div class="metric"><div class="num">11,7 <small>GB</small></div><div class="lbl">entregues pela CDN</div></div>
+        <div class="metric amber"><div class="num">≈ 170</div><div class="lbl">carregamentos completos</div><div class="sub">GB entregues ÷ 67 MB do jogo</div></div>
+        <div class="metric"><div class="num">9</div><div class="lbl">contas criadas</div><div class="sub">22 logins · 481 chamadas à API</div></div>
+      </div>
+    </div>
+    <p class="note">Quem joga sem conta não entra nessas contas: o progresso dele fica só na aba do navegador.</p>
+  </div>
+</section>
+
+<!-- =====================================================================
+     22 · RECORDES E CUSTO
+     ===================================================================== -->
+<section class="slide" data-title="Recordes e custo" data-section="Plataformas">
+  <div class="kicker">Resultados · Ranking mundial</div>
+  <h1 class="s-title">Recordes de quem jogou, por dificuldade</h1>
+  <div class="s-content">
+    <div class="row grow">
+      <div class="col" style="flex:1.35;justify-content:center">
+        <table class="tbl sm">
+          <thead><tr><th>Dificuldade</th><th class="c">Posição</th><th>Apelido</th><th style="text-align:right">Pontos</th></tr></thead>
+          <tbody>
+            <tr class="chosen"><th>Fácil</th><td class="c medal">1º</td><td>isaac.silva</td><td class="num">42.476</td></tr>
+            <tr><th></th><td class="c medal">2º</td><td>magnnum</td><td class="num">26.332</td></tr>
+            <tr><th></th><td class="c medal">3º</td><td>d2fs</td><td class="num">19.759</td></tr>
+            <tr><th></th><td class="c medal">4º</td><td>andrietti</td><td class="num">3.960</td></tr>
+            <tr class="chosen grp-top"><th>Normal</th><td class="c medal">1º</td><td>cachorrofimose</td><td class="num">736</td></tr>
+            <tr class="chosen grp-top"><th>Difícil</th><td class="c medal">1º</td><td>andrietti</td><td class="num">13.200</td></tr>
+            <tr><th></th><td class="c medal">2º</td><td>douglas-scardueli</td><td class="num">1.674</td></tr>
+          </tbody>
+        </table>
+        <p class="note">Uma posição por conta em cada dificuldade; o arquivo só é regravado quando alguém bate o próprio recorde.</p>
+      </div>
+      <div class="col compact" style="flex:1">
+        <div class="metric"><div class="num">7</div><div class="lbl">recordes no ranking mundial</div><div class="sub">de 6 jogadores, em 03/12/2026</div></div>
+        <div class="metric"><div class="num">≈ US$ 0,50</div><div class="lbl">custo medido por mês</div><div class="sub">zona de DNS; o resto cabe no nível gratuito</div></div>
+        <div class="metric amber"><div class="num">US$ 12,50</div><div class="lbl">orçamento mensal com alarme</div><div class="sub">soma só os recursos do projeto</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     23 · EM NÚMEROS
+     ===================================================================== -->
+<section class="slide" data-title="Versões e números" data-section="Conclusão">
+  <div class="kicker">Encerramento · Versões</div>
+  <h1 class="s-title">Quatro versões publicadas, sem perder nenhum save</h1>
+  <div class="s-content">
+    <div class="timeline">
+      <div class="v"><div class="n">1.0.0</div><div class="d">25/11/2026</div><p>Jogo completo no Windows e no navegador, com conta, ranking e wiki</p></div>
+      <div class="v"><div class="n">1.1.0</div><div class="d">28/11/2026</div><p>Controle na tela, mapa de Derry, ratos que evoluem e inimigos em 8 direções</p></div>
+      <div class="v"><div class="n">1.2.0</div><div class="d">28/11/2026</div><p>A última banca do Elias, no Covil, antes da luta final</p></div>
+      <div class="v now"><div class="n">1.2.1</div><div class="d">28/11/2026 · no ar</div><p>Estoque pensado para o Pennywise IV e compra de várias unidades</p></div>
+    </div>
+    <div class="stats">
+      <div class="metric"><div class="num">7</div><div class="lbl">biomas</div></div>
+      <div class="metric"><div class="num">97</div><div class="lbl">salas desenhadas</div></div>
+      <div class="metric"><div class="num">7</div><div class="lbl">chefes de duas fases</div></div>
+      <div class="metric"><div class="num">15</div><div class="lbl">tipos de inimigo e chefe</div></div>
+      <div class="metric"><div class="num">14</div><div class="lbl">itens</div></div>
+      <div class="metric amber"><div class="num">6</div><div class="lbl">amigos companheiros</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     24 · OBRIGADO
+     ===================================================================== -->
+<section class="slide" data-bare data-title="Obrigado" data-section="Conclusão">
+  <div class="thanks">
+    <h1>Obrigado</h1>
+    <p>Derry ainda guarda segredos. Mas, nesta noite, ninguém ficou para trás.</p>
+    <div class="q">Fico à disposição para as perguntas</div>
+    <div class="links">
+      <a class="pill-btn" href="https://ecosdederry.click/" target="_blank" rel="noopener">Jogar em ecosdederry.click</a>
+      <a class="pill-btn" href="https://diegof-d2fs.github.io/it-ecos-de-derry/" target="_blank" rel="noopener">Wiki ilustrada</a>
+      <a class="pill-btn" href="https://github.com/diegof-d2fs/it-ecos-de-derry" target="_blank" rel="noopener">Código no GitHub</a>
+    </div>
+  </div>
+</section>
+
+  </div>
+</main>
+
+<!-- ============================== NAVEGAÇÃO ============================== -->
+<div class="nav-pill" id="navPill">
+  <button id="btnPrev" aria-label="Slide anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <span class="count" id="counter">01 / 24</span>
+  <button id="btnNext" aria-label="Próximo slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 18l6-6-6-6"/></svg></button>
+</div>
+<div class="progress" id="progress"></div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menu de slides">
+  <header><b>Slides</b><button class="ui-btn icon" id="btnCloseMenu" aria-label="Fechar menu">✕</button></header>
+  <nav id="drawerNav"></nav>
+  <div class="foot">Atalhos: tecla <kbd>?</kbd></div>
+</aside>
+
+<section class="overview" id="overview" aria-label="Visão geral"><div class="grid" id="overviewGrid"></div></section>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Imagem em tela cheia">
+  <div class="lb-top">
+    <span class="lb-cap" id="lbCap"></span>
+    <button class="ui-btn" id="lbOut" aria-label="Diminuir zoom">−</button>
+    <button class="ui-btn" id="lbReset">Ajustar</button>
+    <button class="ui-btn" id="lbIn" aria-label="Aumentar zoom">+</button>
+    <a class="ui-btn" id="lbOpen" target="_blank" rel="noopener">Abrir original</a>
+    <button class="ui-btn lb-close" id="lbClose" aria-label="Fechar imagem (Esc)">✕</button>
+  </div>
+  <div class="lb-canvas" id="lbCanvas"><img id="lbImg" alt=""></div>
+  <div class="lb-hint">Roda do mouse ou + / − para zoom · arraste para mover · duplo clique alterna zoom · Esc ou ✕ para voltar</div>
+</div>
+
+<div class="help" id="help">
+  <div class="card">
+    <h3>Atalhos</h3>
+    <table>
+      <tr><td><kbd>→</kbd> <kbd>Espaço</kbd> <kbd>PgDn</kbd></td><td>Próximo slide</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>PgUp</kbd></td><td>Slide anterior</td></tr>
+      <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Primeiro / último slide principal</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Ir ao sumário</td></tr>
+      <tr><td><kbd>M</kbd></td><td>Menu de slides</td></tr>
+      <tr><td><kbd>G</kbd></td><td>Visão geral</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Tela cheia</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Fechar imagem, menu ou painel</td></tr>
+      <tr><td>Clique na figura</td><td>Abre em tela cheia com zoom</td></tr>
+    </table>
+    <p style="margin:14px 0 0;font-size:14px;color:var(--muted)">Digite um número e Enter para ir direto ao slide.</p>
+  </div>
+</div>
+
+<script src="assets/js/deck.js?v=20261203a"></script>
+</body>
+</html>
