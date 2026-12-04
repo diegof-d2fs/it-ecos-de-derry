@@ -161,6 +161,32 @@ TESTE(clube_alcapao_comeca_a_tentativa_com_talentos_e_dificuldade) {
     VERIFICAR(p.sala.modelo == limpa.sala.modelo);       // mesma seed = mesma tentativa
 }
 
+// Relato do Diego (03/12): depois de morrer, no alçapão, ← → do controle "demoravam". As cartas ficam lado a lado e a
+// ajuda diz "← → escolher", mas só ↑ ↓ andavam. O direcional e o analógico viram Esquerda/Direita (controle.cpp).
+TESTE(clube_alcapao_anda_entre_as_cartas_com_esquerda_e_direita) {
+    const Conteudo c = salasReais();
+    EstadoPartida p;
+    iniciarClube(p, c, 99, Dificuldade::Normal);
+    irAte(p, 'H');
+    apertar(p, c, Comando::Interagir);
+    VERIFICAR(p.pendencia == Pendencia::Alcapao && p.cursor == static_cast<int>(Dificuldade::Normal));
+    apertar(p, c, Comando::Direita);
+    VERIFICAR(p.cursor == static_cast<int>(Dificuldade::Dificil));
+    apertar(p, c, Comando::Direita);   // dá a volta
+    VERIFICAR(p.cursor == static_cast<int>(Dificuldade::Facil));
+    apertar(p, c, Comando::Esquerda);
+    VERIFICAR(p.cursor == static_cast<int>(Dificuldade::Dificil));
+    apertar(p, c, Comando::Esquerda);
+    VERIFICAR(p.cursor == static_cast<int>(Dificuldade::Normal));
+    apertar(p, c, Comando::Cima);      // ↑ ↓ continuam valendo
+    VERIFICAR(p.cursor == static_cast<int>(Dificuldade::Facil));
+    VERIFICAR(p.pendencia == Pendencia::Alcapao && p.noClube);   // andar nas cartas não move o Bill nem fecha o alçapão
+    apertar(p, c, Comando::Confirmar);
+    Perfil perfil;
+    const RespostaClube r = atenderClube(perfil, p, c, false);
+    VERIFICAR(r.comecouTentativa && p.dificuldade == Dificuldade::Facil);
+}
+
 TESTE(clube_piloto_anda_ate_o_alcapao_e_escolhe_a_dificuldade) {
     const Conteudo c = salasReais();
     for (int d = 0; d < TOTAL_DIFICULDADES; ++d) {

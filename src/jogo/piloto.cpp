@@ -489,7 +489,7 @@ bool resolverMenu(const EstadoPartida& p, MemoriaPiloto& m, EstadoEntrada& e) {
         m.descricao = std::string("Alçapão: ") + nomeDificuldade(m.dificuldadeDesejada);
         if (m.quadro % 2 == 0) return true;
         const bool certo = p.cursor == static_cast<int>(m.dificuldadeDesejada);
-        e.pressionou[static_cast<int>(certo ? Comando::Confirmar : Comando::Baixo)] = true;
+        e.pressionou[static_cast<int>(certo ? Comando::Confirmar : Comando::Direita)] = true;   // cartas lado a lado
         return true;
     }
     if (p.pendencia == Pendencia::Pausa || p.pendencia == Pendencia::Inventario || p.pendencia == Pendencia::Mural ||

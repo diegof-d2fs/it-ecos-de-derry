@@ -169,7 +169,8 @@ Exemplos:
 Os testes cobrem combate, IA, chefes, itens, armadilhas, gerador de tentativas, salvamento, menus, a regra de que
 nenhum texto de interface fixa uma tecla e o **piloto limpando cada sala real 10 vezes**. A simulação
 (`--simular 30`) mede o equilíbrio: na versão atual o computador vence o jogo inteiro em 30 de 30 tentativas no
-Fácil, 30 de 30 no Normal e 28 de 30 no Difícil (v1.1.0, com os chefes 10% mais fortes e os ratos que evoluem).
+Fácil, 30 de 30 no Normal e 28 de 30 no Difícil (v1.1.0, com os chefes 10% mais fortes e os ratos que evoluem;
+mesmo resultado na v1.2.2, com as Luzes Mortas maiores).
 
 ## Estrutura do projeto
 

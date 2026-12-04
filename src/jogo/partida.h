@@ -68,7 +68,7 @@ constexpr float RAIO_TOQUE_GEORGIE = 20.0f;
 constexpr int DANO_GEORGIE = 8;   // 12 → 8 em 24/11 (com o golpe inteiro de volta na fase do Georgie)
 // Fase 3: as Luzes Mortas. Um círculo por amigo resgatado gira em volta do centro da arena; fora de todos,
 // Bill sofre dano contínuo (de DANO_ESCURIDAO a cada INTERVALO_ESCURIDAO).
-constexpr float RAIO_LUZ_MORTA = 54.0f;
+constexpr float RAIO_LUZ_MORTA = 64.8f;        // 54 → 64,8 (+20%) em 03/12 (Diego): ficar na luz estava apertado demais
 constexpr float ORBITA_LUZES = 140.0f;
 constexpr float VELOCIDADE_LUZES = 0.45f;      // rad/s
 constexpr int DANO_ESCURIDAO = 3;

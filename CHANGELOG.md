@@ -11,6 +11,18 @@ Todas as mudanças que chegam a quem joga ficam registradas aqui. O formato segu
 A versão fica no arquivo `VERSAO`, aparece no canto do menu inicial e vai junto com cada feedback da web. Cada
 versão publicada tem uma tag `vX.Y.Z` no git e uma pasta própria na AWS, o que permite voltar à anterior.
 
+## [1.2.2] - 03/12/2026
+
+### Correções
+- No alçapão do Clube, depois de morrer, esquerda e direita (setas, direcional e analógico do controle) não trocavam a
+  carta de dificuldade: só cima e baixo andavam, e no controle parecia atraso. Agora as quatro direções escolhem.
+- No Android, o jogo só entrava em tela cheia no segundo toque. Agora o primeiro toque basta.
+- Jogando com controle no Android fora da tela cheia, um aviso pequeno ensina o caminho: tocar uma vez na tela ou
+  instalar o jogo pelo menu do Chrome. O navegador não aceita botão de controle para abrir a tela cheia.
+
+### Equilíbrio
+- Pennywise IV: os círculos das Luzes Mortas ficaram 20% maiores; ficar dentro da luz dos amigos estava apertado demais.
+
 ## [1.2.1] - 28/11/2026
 
 ### Correções

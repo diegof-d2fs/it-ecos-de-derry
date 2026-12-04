@@ -1681,7 +1681,12 @@ void atualizarPendencia(EstadoPartida& p, const Conteudo& c, const EstadoEntrada
             break;
         }
         case Pendencia::Alcapao:
+            // As três cartas ficam lado a lado e a ajuda diz "← → escolher": esquerda e direita (direcional, analógico,
+            // setas) andam entre elas; cima e baixo continuam valendo. Antes só ↑ ↓ andavam, e no controle parecia
+            // atraso: o cursor só mexia quando o analógico escapava para cima ou para baixo (relato do Diego, 03/12).
             moverCursor(p, e, TOTAL_DIFICULDADES);
+            if (pressionou(e, Comando::Direita)) p.cursor = (p.cursor + 1) % TOTAL_DIFICULDADES;
+            if (pressionou(e, Comando::Esquerda)) p.cursor = (p.cursor + TOTAL_DIFICULDADES - 1) % TOTAL_DIFICULDADES;
             if (confirmou(e)) {
                 p.dificuldade = static_cast<Dificuldade>(p.cursor);
                 p.pedidoTentativa = true;   // jogo/clube começa a tentativa (e aplica o Mural)

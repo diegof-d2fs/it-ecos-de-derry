@@ -67,6 +67,7 @@
     }
     raiz.hidden = !mostrar;
     aplicarModo();
+    avisoTelaCheiaComControle();
     // Escondido à mão (Diego, 28/11): somem só os botões; o analógico fica, para andar pelo cenário com a tela limpa.
     // Só no jogo: num menu o A e o B sempre aparecem (sem eles a pessoa ficaria presa).
     raiz.classList.toggle('so-analogico', escondidoAMao && modoAtual() === 'jogo');
@@ -279,12 +280,17 @@
   }
 
   // ---------- eventos gerais ----------
-  window.addEventListener('pointerdown', (e) => {
+  // A tela cheia também é pedida ao SOLTAR o dedo. No Chrome do Android, encostar o dedo (pointerdown de toque) não
+  // conta como gesto da pessoa: o pedido feito ali é recusado e só o segundo toque abria a tela cheia (relato do
+  // Diego, 03/12). Soltar (pointerup) conta, então o primeiro toque já basta.
+  const toqueNaTela = (e) => {
     if (e.pointerType === 'touch' || e.pointerType === 'pen') {
       tecladoFisico = false;
       if (insistir()) pedirTelaCheia();
     }
-  }, {capture: true, passive: true});
+  };
+  window.addEventListener('pointerdown', toqueNaTela, {capture: true, passive: true});
+  window.addEventListener('pointerup', toqueNaTela, {capture: true, passive: true});
   window.addEventListener('keydown', (e) => {
     if (!e.isTrusted || !toque.matches) return;
     tecladoFisico = true;   // tablet com teclado: some até o próximo toque
@@ -334,6 +340,19 @@
     if (!toque.matches || modoApp) return;
     if (embutido) dica('ecosDicaEmbutido', 'Para jogar em tela cheia, abra no navegador: menu ⋮ ou ··· e "Abrir no Chrome" ou "Abrir no Safari".');
     else if (iphone) dica('ecosDicaIphone', 'Para tela cheia no iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".');
+  }
+  // Jogando com controle no Android, fora da tela cheia (Diego, 03/12): o navegador não aceita botão de controle como
+  // gesto para abrir a tela cheia, só toque, clique ou tecla. O aviso ensina o caminho e não bloqueia o jogo. Some
+  // sozinho quando a tela cheia abre (e volta numa próxima vez); o × fecha para sempre, como as outras dicas.
+  function avisoTelaCheiaComControle() {
+    try {
+      const chave = 'ecosDicaControle';
+      const aberto = document.getElementById(chave);
+      const precisa = toque.matches && /Android/i.test(ua) && !modoApp && !!window.ecosJogando && fisicos().length > 0 &&
+        !emTelaCheia();
+      if (precisa && !aberto) dica(chave, 'Para tela cheia, toque uma vez na tela. Ou instale o jogo: menu ⋮ e "Instalar app".');
+      else if (!precisa && aberto) aberto.remove();
+    } catch (_) {}
   }
   // Tela sempre acesa enquanto o jogo roda: jogando só com o analógico (ou com controle), a tela apagava sozinha.
   let trava = null;
